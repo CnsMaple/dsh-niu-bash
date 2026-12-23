@@ -1,0 +1,78 @@
+{
+  "name": "fl-bash",
+  "version": "1.1.2",
+  "icon": "./icon.svg",
+  "description": "Standalone fl_bash Bash-compatible shell tool for Windows x64 (extracted from dsh-flash-presets), backed by a bundled single-file Rust interpreter (flash-sh; no Git Bash / WSL / MSYS2). Enabled by default.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "bash",
+    "shell",
+    "windows",
+    "fl-bash"
+  ],
+  "license": "MIT",
+  "author": "LarryE135 (https://github.com/LarryE135)",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "scripts": {
+    "test": "node test/run.mjs"
+  },
+  "files": [
+    "lib",
+    "icon.svg",
+    "locale",
+    "vendor",
+    "scripts/check-flash-sh.ps1",
+    "test",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_LICENSES.md",
+    "THIRD_PARTY_LICENSE_TEXTS.txt"
+  ],
+  "engines": {
+    "node": ">=22.15",
+    "dsh": ">=0.2.1-rc.5"
+  },
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "win32"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CnsMaple/dsh-fl-bash.git"
+  },
+  "homepage": "https://github.com/CnsMaple/dsh-fl-bash",
+  "bugs": {
+    "url": "https://github.com/CnsMaple/dsh-fl-bash/issues"
+  }
+}

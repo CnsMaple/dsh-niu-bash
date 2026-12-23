@@ -1,0 +1,8 @@
+# Standalone fl-bash plugin (extracted from LarryE135/dsh-flash-presets plugins/flash-sh).
+# Row id: fl-bash-standalone. Registers the fl_bash tool (does not occupy bash/pwsh).
+# Enabled by default; toggle the row in Plugins to disable/enable it.
+- insert:
+    - id: fl-bash-standalone
+      name: 'fl-bash'
+      config:
+        enabled: true
