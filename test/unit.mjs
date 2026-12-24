@@ -1749,6 +1749,46 @@ console.log(m.spillUsage().dir);`;
   }
 }
 
+// ── disablePwsh 集成：schema 默认值、生命周期绑定与存量/新建 Agent 覆盖 ──
+{
+  ok(mod.validateConfig({ disablePwsh: "bad" }).issues !== undefined, "disablePwsh 非布尔值被 schema 拒绝");
+  ok(mod.validateConfig({}).value.disablePwsh === true, "disablePwsh 默认 true");
+  ok(mod.resolveConfig({ enabled: true, disablePwsh: false }, {}).disablePwsh === false, "disablePwsh: false 可显式关闭");
+
+  let flActive = true;
+  let guardFn = null;
+  const restrictions = [];
+  const mkAgent = (label) => {
+    const ts = { restrict(filter) { const item = { label, filter, off: false }; restrictions.push(item); return () => { item.off = true; }; } };
+    const actx = { tools: ts, get(n) { return n === "tools" ? ts : undefined; } };
+    return { label, ctx: actx };
+  };
+  const a1 = mkAgent("a1");
+  const a2 = mkAgent("a2");
+  const regStub = {
+    guard(fn) { guardFn = fn; return () => { guardFn = null; }; },
+    get(name) { return name === "fl_bash" && flActive ? { name: "fl_bash" } : undefined; },
+  };
+  let createdHandler = null;
+  const ctxStub = {
+    get(n) { if (n === "tools") return regStub; if (n === "agents") return { list: () => [a1] }; return undefined; },
+    on(ev, fn) { if (ev === "agent/created") { createdHandler = fn; return () => { createdHandler = null; }; } },
+    effect(fn) { ctxStub._eff = fn; },
+  };
+  const releaseDenial = mod.installPwshDenial(ctxStub, regStub, () => {});
+  ok(restrictions.length === 1 && restrictions[0].filter.deny.join(",") === "pwsh", "installPwshDenial 立即作用于存量 Agent");
+  createdHandler({ agent: a2 });
+  createdHandler({ agent: a2 });
+  ok(restrictions.length === 2, "agent/created 新 Agent 挂限制且不重复挂");
+  const denyMsg = guardFn({ name: "pwsh" });
+  ok(typeof denyMsg === "string" && /fl_bash/.test(denyMsg) && guardFn({ name: "fl_bash" }) === undefined, "guard 仅拦截 pwsh 并提示改用 fl_bash");
+  flActive = false;
+  ok(guardFn({ name: "pwsh" }) === undefined, "fl_bash 不可用时 guard 自动放行 pwsh（防无 shell 真空）");
+  flActive = true;
+  releaseDenial();
+  ok(restrictions.every((x) => x.off) && guardFn === null && createdHandler === null, "release 释放全部 pwsh 限制与监听");
+}
+
 if (failed > 0) {
   console.log("unit 自检：" + failed + " 项失败");
   process.exit(1);

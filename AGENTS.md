@@ -31,7 +31,7 @@
 ## 不可破坏的约定
 
 - **标识符稳定**：`package.json` 的包名保持 `fl-bash`，`cordis.patch.yml` 的行 id 保持 `fl-bash-standalone`，工具名保持 `fl_bash`。用户的 profile 覆盖和防双注册协调器都按这些标识匹配。
-- **默认开启不回退**：`cordis.patch.yml` 保持 `config.enabled: true`，`test/unit.mjs` 对应断言保持 `"true"`。从上游同步 `cordis.patch.yml`、locale 或测试时保留本仓库的默认开启差异（同时记住：代码内 schema 默认仍是 `false`，自定义 profile 行覆盖需重述 `enabled: true`）。
+- **默认开启与替换 `pwsh` 不回退**：`cordis.patch.yml` 保持 `config.enabled: true`，`test/unit.mjs` 对应断言保持 `"true"`。`disablePwsh` 默认 `true`：仅在 `fl_bash` 生效期间通过 `restrict`（目录/解析）与 `guard`（执行兜底）屏蔽原生 `pwsh`，`fl_bash` 不可用或插件释放时必须放行并回收 `pwsh`，不得留下无 shell 真空。从上游同步 `cordis.patch.yml`、locale 或测试时保留本仓库的默认开启差异（同时记住：代码内 schema 默认仍是 `false`，自定义 profile 行覆盖需重述 `enabled: true`）。
 - **随包二进制完整性闭环**：替换默认路径下的 `vendor/win32-x64/flash-sh.exe` 时，同步更新 `flash-sh.exe.sha256` 与 `scripts/check-flash-sh.ps1` 里的 `$ExpectedSha256`。插件启动时哈希缺失或不匹配会拒绝注册 `fl_bash`。
 - **许可证随包保留**：提交中始终包含 `LICENSE`（保留 LarryE135 版权声明）、`NOTICE`、`THIRD_PARTY_LICENSES.md` 和 `THIRD_PARTY_LICENSE_TEXTS.txt`。
 - **隐私与去敏**：代码注释、文档、示例路径、脚本默认值和提交元数据一律使用通用占位（`<plugin-dir>`、`$HOME`、`%TEMP%`），Git 提交作者使用 GitHub 用户名与 GitHub noreply 邮箱。

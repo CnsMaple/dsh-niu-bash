@@ -2,7 +2,7 @@
 
 给 DeepSeek Harness（DSH）Windows x64 添加 **`fl_bash`** Bash 兼容 shell 工具的独立插件包。内置单文件 Rust 解释器 `flash-sh.exe`，常用 coreutils、`grep`、`sed`、`awk`、`diff`、`find`、`xargs` 和内置 `jq` 都编在 exe 里，**不依赖 Git Bash / WSL / MSYS2**。
 
-- **独立工具名 `fl_bash`**：不替换、不占用原有的 `bash` / `pwsh` 工具。模型想用 Bash 语法时直接调用 `fl_bash`。
+- **替代 `pwsh` 使用**：工具名为 `fl_bash`，不占用 `bash` 名字；默认开启 `disablePwsh`——仅在本插件的 `fl_bash` 完成注册激活期间屏蔽所有预设下的原生 `pwsh`（对模型隐藏目录并拦截执行，含 `run_code` 内嵌调用）。停用插件、`fl_bash` 让位或设置 `disablePwsh: false` 会自动恢复 `pwsh`。
 - **默认开启**：本仓库随包补丁 `cordis.patch.yml` 默认 `enabled: true`，装好后直接在 DSH 插件页开关 `fl-bash-standalone` 这一行即可启停。
 - **无运行时依赖、无安装脚本**：随包二进制带 SHA256 校验，不匹配会拒绝注册工具（fail-closed）。
 
@@ -75,6 +75,7 @@
 | `approvalMemory` | `"session"` | `session`（退回审批路线下按命令名与管道/重定向/后台特征记忆，纯只读命令免问；危险命令与敏感写每次问）/ `off`（退回路线每次都问） |
 | `sandbox` | `"auto"` | `auto`（有 `ctx.sandbox` 时在 DSH 沙箱内运行；不可用时退回命令分类审批）/ `off`（不进沙箱，只走分类审批）；环境变量 `DSH_FL_BASH_SANDBOX=0/1` 可覆盖 |
 | `allowNonWindows` | `false` | 仅供开发测试：允许非 Windows x64 平台注册（必须同时指定自定义 `binPath`） |
+| `disablePwsh` | `true` | 在 `fl_bash` 注册生效期间屏蔽原生 `pwsh`：对所有存量与新建 Agent 调用官方 `tools.restrict({ deny: ["pwsh"] })` 隐藏目录并阻断解析，外加 `tools.guard` 执行兜底（仅当注册表中存在 `fl_bash` 时拦截 `pwsh`，防止无 shell 真空）。设为 `false` 或停用插件可恢复 `pwsh` |
 
 ## 安全模型摘要
 

@@ -26,7 +26,13 @@
 
 - `lib/index.js` 里的 `DEFAULTS.enabled` 是 `false`（schema 的字段默认值也来自它）；**本仓库默认开启是由 `cordis.patch.yml` 显式传入 `config.enabled: true` 实现的**。所以测试或代码直接调 `apply` 且传 `{}` 时，插件按 `enabled: false` 不注册——这是预期行为。
 - 优先级：环境变量 `DSH_FL_BASH`（值 `1` 或 `0`，旧名 `DSH_FLASH_SH`）高于 `config.enabled`。沙箱开关同理：`DSH_FL_BASH_SANDBOX` 高于 `config.sandbox`。
-- `cordis.patch.yml` 的行 `config` 被 profile 补丁覆盖时整体替换（不深度合并），因此文档已提醒覆盖者重述 `enabled: true`。
+- `cordis.patch.yml` 的行 `config` 被 profile 补丁覆盖时整体替换（不深度合并），因此文档已提醒覆盖者重述 `enabled: true`（若要保留 `disablePwsh: false` 也一并重述）。
+
+### `disablePwsh` 屏蔽原生 `pwsh` 的实现（`lib/index.js` 的 `installPwshDenial`）
+
+- 只在 `fl_bash` 自身启用且 `registry` 有效时安装；卸载/停用 `fl-bash-standalone` 行时通过 `ctx.effect` 调 `release` 回收全部 `restrict` 限制、`guard` 守卫和 `agent/created` 监听。
+- 目录与解析隐藏：对每个存量 Agent（`ctx.get("agents").list()`）和每个新建 Agent（`agent/created` 事件）在其 `agent.ctx` 上调用 `tools.restrict({ deny: ["pwsh"] })`（WeakSet 去重）。预设注册的 `pwsh` 相对 Agent 作用域属于继承工具，`restrict` 同时在 `visible()` 与 `getRegistration()` 生效，因此模型工具列表与 PTC `run_code` 内嵌调用都看不到 `pwsh`。
+- 执行兜底：全局 `registry.guard` 兼容从 `exec.name ?? exec.toolName ?? exec.definition?.name` 取工具名；仅当 `lookup(registry, "fl_bash")` 存在时才拒绝 `pwsh`，保证 `fl_bash` 失效时原生 `pwsh` 自动放行。
 
 ## 安全不变量（改代码时必须守住）
 
