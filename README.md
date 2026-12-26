@@ -1,9 +1,9 @@
 # fl-bash（独立 DSH 插件）
 
-给 DeepSeek Harness（DSH）Windows x64 添加 **`fl_bash`** Bash 兼容 shell 工具的独立插件包。内置单文件 Rust 解释器 `flash-sh.exe`，常用 coreutils、`grep`、`sed`、`awk`、`diff`、`find`、`xargs` 和内置 `jq` 都编在 exe 里，**不依赖 Git Bash / WSL / MSYS2**。
+给 DeepSeek Harness（DSH）Windows x64 添加 **`niu-bash`** Bash 兼容 shell 工具的独立插件包。内置单文件 Rust 解释器 `flash-sh.exe`，常用 coreutils、`grep`、`sed`、`awk`、`diff`、`find`、`xargs` 和内置 `jq` 都编在 exe 里，**不依赖 Git Bash / WSL / MSYS2**。
 
-- **替代 `pwsh` 使用**：工具名为 `fl_bash`，不占用 `bash` 名字；默认开启 `disablePwsh`——仅在本插件的 `fl_bash` 完成注册激活期间屏蔽所有预设下的原生 `pwsh`（对模型隐藏目录并拦截执行，含 `run_code` 内嵌调用）。停用插件、`fl_bash` 让位或设置 `disablePwsh: false` 会自动恢复 `pwsh`。
-- **默认开启**：本仓库随包补丁 `cordis.patch.yml` 默认 `enabled: true`，装好后直接在 DSH 插件页开关 `fl-bash-standalone` 这一行即可启停。
+- **替代 `pwsh` 使用**：工具名为 `niu-bash`，不占用 `bash` 名字；默认开启 `disablePwsh`——仅在本插件的 `niu-bash` 完成注册激活期间屏蔽所有预设下的原生 `pwsh`（对模型隐藏目录并拦截执行，含 `run_code` 内嵌调用）。停用插件、`niu-bash` 让位或设置 `disablePwsh: false` 会自动恢复 `pwsh`。
+- **默认开启**：本仓库随包补丁 `cordis.patch.yml` 默认 `enabled: true`，装好后直接在 DSH 插件页开关 `niu-bash` 这一行即可启停。
 - **无运行时依赖、无安装脚本**：随包二进制带 SHA256 校验，不匹配会拒绝注册工具（fail-closed）。
 
 ## 仓库与上游的关系
@@ -43,22 +43,22 @@
 
 3. 如果安装结果里的 `application` 不是 `applied`（桌面 profile 偶尔需要重启才应用补丁层），完全退出桌面端（含托盘）再启动一次。
 
-本地目录安装使用 `link:` 链接：之后修改 `<plugin-dir>` 里的代码文件，在插件页重开 `fl-bash-standalone` 行（或触发 profile 重组合）即可加载改动。
+本地目录安装使用 `link:` 链接：之后修改 `<plugin-dir>` 里的代码文件，在插件页重开 `niu-bash` 行（或触发 profile 重组合）即可加载改动。
 
 ## 启用与停用
 
-- **插件页开关（日常推荐）**：在插件列表找到标题为 `fl-bash`、行 id 为 `fl-bash-standalone` 的组件。开关切换的是 Loader 行的 `disabled`，配合本包补丁里的 `enabled: true` 可直接控制启停。
+- **插件页开关（日常推荐）**：在插件列表找到标题为 `fl-bash`、行 id 为 `niu-bash` 的组件。开关切换的是 Loader 行的 `disabled`，配合本包补丁里的 `enabled: true` 可直接控制启停。
 - **环境变量强制覆盖**：优先级为 `DSH_FL_BASH` 环境变量（`1` 开、`0` 关，兼容旧名 `DSH_FLASH_SH`）> 行 `config.enabled`。不要把 `DSH_FL_BASH` 写进 `.env`（DSH 启动器会拒绝含 `DSH_*` 的 `.env`）；用用户环境变量时需完全退出并重启桌面端。
 - **在 profile `cordis.patch.yml` 覆盖配置时注意**：DSH 补丁对行 `config` 是**整体替换**语义，而代码里 `Config` schema 的 `enabled` 字段默认值是 `false`。自己写行覆盖时必须重述开关：
 
   ```yaml
-  - id: fl-bash-standalone
+  - id: niu-bash
     config:
       enabled: true
       timeoutMs: 120000
   ```
 
-- **与 `dsh-flash-presets` 同时安装**：两边都内置了进程内协调器，任何时候只会注册一个 `fl_bash`。同时启用时 `dsh-flash-presets` 的 `fl-bash` 行优先，本包行让位并写一条日志；presets 行关闭或卸载后，本行自动接管。
+- **与 `dsh-flash-presets` 同时安装**：两边都内置了进程内协调器，任何时候只会注册一个 `niu-bash`。同时启用时 `dsh-flash-presets` 的 `fl-bash` 行优先，本包行让位并写一条日志；presets 行关闭或卸载后，本行自动接管。
 
 ## 配置项
 
@@ -67,7 +67,8 @@
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
 | `enabled` | 补丁层 `true`（schema 层 `false`） | 总开关；环境变量 `DSH_FL_BASH` 优先级更高 |
-| `binPath` | 包内 `vendor/win32-x64/flash-sh.exe` | 自定义 `flash-sh.exe` 路径；也可用环境变量 `DSH_FL_BASH_BIN`（旧名 `DSH_FLASH_SH_BIN`） |
+| `binPath` | 包内 `vendor/win32-x64/flash-sh.exe` | 自定义 shell 可执行文件路径（配合 `engine` 可指向 `niu.exe`）；也可用环境变量 `DSH_FL_BASH_BIN`（旧名 `DSH_FLASH_SH_BIN`） |
+| `engine` | `flash-sh` | 底层 shell 引擎：`flash-sh`（随包解释器）或 `niu`（外部 Niubash，配合 `binPath` 使用，走 `--norc --ec` 并关闭待命池）；也可用环境变量 `DSH_FL_BASH_ENGINE`；未显式指定时若 `binPath` 文件名为 `niu.exe` 会自动识别为 `niu` |
 | `timeoutMs` | `120000` | 单次调用默认超时（毫秒）；到点整棵进程树被杀，退出码 124 |
 | `maxTimeoutMs` | `600000` | 模型单次请求可允许的最大超时（毫秒） |
 | `maxOutputBytes` | `30000` | stdout / stderr 各自回传给模型的字节上限：保留开头和结尾，完整输出写入 `%TEMP%` 下的 `fl-bash-spill-*` 并回传路径 |
@@ -75,7 +76,7 @@
 | `approvalMemory` | `"session"` | `session`（退回审批路线下按命令名与管道/重定向/后台特征记忆，纯只读命令免问；危险命令与敏感写每次问）/ `off`（退回路线每次都问） |
 | `sandbox` | `"auto"` | `auto`（有 `ctx.sandbox` 时在 DSH 沙箱内运行；不可用时退回命令分类审批）/ `off`（不进沙箱，只走分类审批）；环境变量 `DSH_FL_BASH_SANDBOX=0/1` 可覆盖 |
 | `allowNonWindows` | `false` | 仅供开发测试：允许非 Windows x64 平台注册（必须同时指定自定义 `binPath`） |
-| `disablePwsh` | `true` | 在 `fl_bash` 注册生效期间屏蔽原生 `pwsh`：对所有存量与新建 Agent 调用官方 `tools.restrict({ deny: ["pwsh"] })` 隐藏目录并阻断解析，外加 `tools.guard` 执行兜底（仅当注册表中存在 `fl_bash` 时拦截 `pwsh`，防止无 shell 真空）。设为 `false` 或停用插件可恢复 `pwsh` |
+| `disablePwsh` | `true` | 在 `niu-bash` 注册生效期间屏蔽原生 `pwsh`：对所有存量与新建 Agent 调用官方 `tools.restrict({ deny: ["pwsh"] })` 隐藏目录并阻断解析，外加 `tools.guard` 执行兜底（仅当注册表中存在 `niu-bash` 时拦截 `pwsh`，防止无 shell 真空）。设为 `false` 或停用插件可恢复 `pwsh` |
 
 ## 安全模型摘要
 
@@ -103,7 +104,7 @@
    pwsh -File ./scripts/check-flash-sh.ps1
    ```
 
-2. 在 DSH 新会话里对模型说：“用 `fl_bash` 执行 `echo $((6*7)); uname -s` 并把原始输出贴出来”。正常时能看到 `42` 和系统名输出。
+2. 在 DSH 新会话里对模型说：“用 `niu-bash` 执行 `echo $((6*7)); uname -s` 并把原始输出贴出来”。正常时能看到 `42` 和系统名输出。
 
 ## 开发文档
 

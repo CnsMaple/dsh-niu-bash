@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 路线 A 单元测试：fl_bash 经 ctx.sandbox.confine 在 DSH 沙箱里运行时的审批行为（不需要 DSH、不需要真实 exe）。
+// 路线 A 单元测试：niu-bash 经 ctx.sandbox.confine 在 DSH 沙箱里运行时的审批行为（不需要 DSH、不需要真实 exe）。
 //   · confine 的调用参数（[exe, --timeout, s, -c, command] + 会话策略 + signal）
 //   · 升级：sandbox_permissions + justification → ctx.approval，只认 allowed-once，单次有效、不记忆；完全访问下不问
 //   · 沙箱模式下只剩两类每次都问：(a) 写工作区内敏感路径（含写目标定不下来、解包、git config 写入）(b) 强推 / 删远端分支 / 发布
@@ -93,7 +93,7 @@ function harness(opts = {}) {
   };
   const ctx = { get: (n) => services[n] };
   const logs = [];
-  const full = mod.resolveConfig({ enabled: true, ...cfg }, {});
+  const full = mod.resolveConfig({ engine: 'flash-sh', enabled: true, ...cfg }, {});
   const def = mod.toolDefinition(ctx, full, bin, { log: (lvl, m) => logs.push(lvl + ": " + m), standbyPool });
   const exec = { agent: { session }, callId: "call-1" };
   const run = (args, e = exec) => def.execute(typeof args === "string" ? { command: args } : args, e);
@@ -279,7 +279,7 @@ console.log("fl-bash 沙箱（路线 A）单元测试");
   const esc = await h.run({ command: "echo x > /etc/outside", sandbox_permissions: "danger-full-access", justification: "needs to write the global config" });
   ok(h.asked.length === 1 && h.asked[0].reason.startsWith("$ echo x > /etc/outside\n") && /\n\nescalate sandbox to danger-full-access: needs to write the global config$/.test(h.asked[0].reason), "升级到 danger-full-access：问一次，原因第一行是命令，后面是 escalate sandbox to …: justification", h.asked[0] && h.asked[0].reason);
   ok(h.asked[0].displayReason && h.asked[0].displayReason.en === h.asked[0].reason && /^\$ echo x > \/etc\/outside\n以 danger-full-access 权限运行：needs to write/.test(h.asked[0].displayReason.zh), "升级审批带 displayReason {en, zh}，中文第 2 行写升级到的模式", h.asked[0].displayReason && h.asked[0].displayReason.zh);
-  ok(h.asked[0].toolName === "fl_bash" && h.asked[0].callId === "call-1" && h.asked[0].agent === h.exec.agent, "审批请求带 toolName / callId / agent");
+  ok(h.asked[0].toolName === "niu-bash" && h.asked[0].callId === "call-1" && h.asked[0].agent === h.exec.agent, "审批请求带 toolName / callId / agent");
   ok(h.sandbox.confineCalls.length === 0 && esc.sandbox.mode === "danger-full-access" && (!canExecDirect || calls().length === 1), "批准到完全访问 → 不包裹直接跑（与原生一致）");
   await h.run({ command: "echo x > /etc/outside", sandbox_permissions: "danger-full-access", justification: "again" });
   ok(h.asked.length === 2, "同一升级再来一次 → 再问（allowed-once 不记忆）");
@@ -442,7 +442,7 @@ console.log("fl-bash 沙箱（路线 A）单元测试");
     ok(h.logs.some((l) => logRe.test(l)), label + "：日志写明退回原因", h.logs.join(" | "));
     ok(h.logs.filter((l) => logRe.test(l)).length === 1, label + "：同一原因只记一次日志");
   }
-  ok(mod.resolveConfig({}, { DSH_FL_BASH_SANDBOX: "0" }).sandbox === "off" && mod.resolveConfig({ sandbox: "off" }, { DSH_FL_BASH_SANDBOX: "1" }).sandbox === "auto" && mod.resolveConfig({}, {}).sandbox === "auto", "DSH_FL_BASH_SANDBOX=0/1 覆盖 config.sandbox，默认 auto");
+  ok(mod.resolveConfig({ engine: 'flash-sh', }, { DSH_FL_BASH_SANDBOX: "0" }).sandbox === "off" && mod.resolveConfig({ engine: 'flash-sh', sandbox: "off" }, { DSH_FL_BASH_SANDBOX: "1" }).sandbox === "auto" && mod.resolveConfig({ engine: 'flash-sh', }, {}).sandbox === "auto", "DSH_FL_BASH_SANDBOX=0/1 覆盖 config.sandbox，默认 auto");
   ok(mod.validateConfig({ sandbox: "bogus" }).issues !== undefined && mod.validateConfig({ sandbox: "off" }).value.sandbox === "off" && mod.validateConfig({}).value.sandbox === "auto", "config.sandbox 校验（auto / off）");
   const h = harness({ sandbox: undefined });
   await h.run({ command: "mkdir z", sandbox_permissions: "danger-full-access", justification: "x" });
@@ -563,7 +563,7 @@ console.log("fl-bash 沙箱（路线 A）单元测试");
     approval: { request: async (req) => { asked14.push(req); return "allowed-once"; } },
   };
   const asked14 = [];
-  const def = mod.toolDefinition({ get: (n) => services[n] }, mod.resolveConfig({ enabled: true }, {}), bin, {});
+  const def = mod.toolDefinition({ get: (n) => services[n] }, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), bin, {});
   const exec = { agent: { session: { id: "sess-14", header: { cwd: ws }, cwd: ws } }, callId: "c14" };
   for (const [c, want] of [["echo x > ../package.json", 1], ["echo x > ../.git/hooks/pre-commit", 1], ["cp a ../.husky/pre-commit", 1], ["echo x > out.txt", 0], ["echo x > ../README.md", 0]]) {
     const b = asked14.length;
@@ -580,7 +580,7 @@ console.log("fl-bash 沙箱（路线 A）单元测试");
     workingDirectory: { ensure: async () => wd14 },
     approval: { request: async (req) => { asked14b.push(req); return "allowed-once"; } },
   };
-  const def2 = mod.toolDefinition({ get: (n) => svc2[n] }, mod.resolveConfig({ enabled: true }, {}), bin, {});
+  const def2 = mod.toolDefinition({ get: (n) => svc2[n] }, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), bin, {});
   const exec2 = { agent: { session: { id: "sess-14b", header: { cwd: ws }, cwd: ws } }, callId: "c14b" };
   const run2 = async (c) => { const b = asked14b.length; try { await def2.execute({ command: c }, exec2); } catch (error) {} return asked14b.length - b; };
   ok(await run2("cp a.js b.js") === 1 && await run2("cp a.js c.js") === 0, "退回路线：会话根内 cp 批准一次后记住");
@@ -609,7 +609,7 @@ console.log("fl-bash 沙箱（路线 A）单元测试");
     workingDirectory: { ensure: async () => ws },
     approval: { request: async () => "allowed-once" },
   };
-  const def15 = mod.toolDefinition({ get: (n) => svc15[n] }, mod.resolveConfig({ enabled: true }, {}), bin, { sandboxState: sbState15 });
+  const def15 = mod.toolDefinition({ get: (n) => svc15[n] }, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), bin, { sandboxState: sbState15 });
   const exec15 = { agent: { session: { id: "sess-15", header: { cwd: ws }, cwd: ws } }, callId: "c15" };
   let err15a = null;
   try { await def15.execute({ command: "echo hi", workdir: asarFile }, exec15); } catch (e) { err15a = e; }
@@ -637,7 +637,7 @@ console.log("fl-bash 沙箱（路线 A）单元测试");
     workingDirectory: { ensure: async () => ws },
     approval: { request: async () => "allowed-once" },
   };
-  const def15b = mod.toolDefinition({ get: (n) => svc15b[n] }, mod.resolveConfig({ enabled: true }, {}), bin, { sandboxState: sbState15b });
+  const def15b = mod.toolDefinition({ get: (n) => svc15b[n] }, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), bin, { sandboxState: sbState15b });
   let err15b = null;
   try { await def15b.execute({ command: "echo hi", workdir: vanishDir }, exec15); } catch (e) { err15b = e; }
   ok(err15b !== null && /workdir is not an existing directory/.test(err15b.message) && !/SANDBOX_UNAVAILABLE/.test(err15b.message),

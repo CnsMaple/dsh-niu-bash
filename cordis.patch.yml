@@ -1,8 +1,8 @@
-# Standalone fl-bash plugin (extracted from LarryE135/dsh-flash-presets plugins/flash-sh).
-# Row id: fl-bash-standalone. Registers the fl_bash tool (does not occupy bash/pwsh).
-# Enabled by default; toggle the row in Plugins to disable/enable it.
+# niu-bash standalone bundle: registers the niu-bash tool on the Niubash engine.
+# Also generates and registers the niu skill at runtime via: niu skill install --target <temp>.
 - insert:
-    - id: fl-bash-standalone
-      name: 'fl-bash'
+    - id: niu-bash
+      name: 'niu-bash'
       config:
         enabled: true
+        engine: niu

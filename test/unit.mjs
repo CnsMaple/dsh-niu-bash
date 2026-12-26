@@ -22,7 +22,7 @@ console.log("unit 自检" + (inRepo ? "（仓库内）" : "（独立包内，跳
 
 // ── 包结构 ──────────────────────────────────────────────────────────────
 const pkg = JSON.parse(fs.readFileSync(path.join(pluginDir, "package.json"), "utf8"));
-ok(pkg.name === "fl-bash" && /^1\.\d+\.\d+$/.test(pkg.version), "包名/版本 fl-bash@1.x", pkg.version);
+ok(pkg.name === "niu-bash" && /^1\.\d+\.\d+$/.test(pkg.version), "包名/版本 niu-bash@1.x", pkg.version);
 ok(pkg.dsh?.bundle?.patch === "./cordis.patch.yml", "dsh.bundle.patch");
 ok(JSON.stringify(pkg.dsh?.bundle?.platforms) === '["win32"]', "dsh.bundle.platforms = [win32]（DSH 启动器按 process.platform 准入）");
 ok(JSON.stringify(pkg.os) === '["win32"]' && JSON.stringify(pkg.cpu) === '["x64"]', "npm os/cpu = win32/x64（作为 presets 的可选依赖时，非 Windows x64 上 pnpm/npm 跳过、不下载 exe）");
@@ -42,20 +42,20 @@ ok(!/from\s+["']zod["']/.test(src) && !/import\(["']zod["']\)/.test(src), "lib �
 const patch = fs.readFileSync(path.join(pluginDir, "cordis.patch.yml"), "utf8");
 const row = patch.match(/- insert:\n\s+- id: ([\w-]+)\n\s+name: '([^']+)'\n\s+config:\n\s+enabled: (\w+)/);
 ok(row !== null, "补丁有 insert 行");
-ok(row && row[1] === "fl-bash-standalone", "实例 id = fl-bash-standalone", row && row[1]);
+ok(row && row[1] === "niu-bash", "实例 id = niu-bash", row && row[1]);
 ok(row && row[2] === pkg.name, "name = 包名");
 ok(row && row[3] === "true", "默认 enabled: true");
 ok(!/!!js/.test(patch), "补丁不含 !!js");
 if (inRepo) {
   const presetsPatch = fs.readFileSync(path.join(repoRoot, "cordis.patch.yml"), "utf8");
   const presetIds = [...presetsPatch.matchAll(/^\s+- id: ([\w-]+)/gm)].map((m) => m[1]);
-  ok(!presetIds.includes("fl-bash-standalone") && !presetIds.includes("flash-sh") && !presetIds.includes("flash-sh-standalone"), "dsh-flash-presets 补丁里没有独立包的行 id（不会与单独安装的 fl-bash 撞 id）");
+  ok(!presetIds.includes("niu-bash") && !presetIds.includes("flash-sh") && !presetIds.includes("flash-sh-standalone"), "dsh-flash-presets 补丁里没有独立包的行 id（不会与单独安装的 fl-bash 撞 id）");
   ok(/- id: fl-bash\n\s+name: 'dsh-flash-presets\/fl-bash'\n\s+config:\n\s+enabled: true/.test(presetsPatch), "dsh-flash-presets 补丁有单独的组件行 id: fl-bash（name dsh-flash-presets/fl-bash，组合包里默认 enabled: true；单独安装仍默认关）");
   ok(!/flashSh:/.test(presetsPatch), "flash-presets 行下不再有 flashSh 子功能");
   for (const lang of ["zh", "en"]) {
     const a = JSON.parse(fs.readFileSync(path.join(pluginDir, "locale", lang + ".json"), "utf8"));
     const b = JSON.parse(fs.readFileSync(path.join(repoRoot, "locale", "fl-bash", lang + ".json"), "utf8"));
-    ok(a.meta.title === "fl-bash" && b.meta.title === "fl-bash" && /默认关|[Oo]ff by default/.test(a.meta.description) && /默认开启|[Oo]n by default/.test(b.meta.description), "插件页标题 fl-bash；单独安装的简介写默认关，组合包的写默认开（locale/" + lang + ".json）");
+    ok(a.meta.title === "niu-bash" && b.meta.title === "niu-bash" && /默认关|[Oo]ff by default/.test(a.meta.description) && /默认开启|[Oo]n by default/.test(b.meta.description), "插件页标题 fl-bash；单独安装的简介写默认关，组合包的写默认开（locale/" + lang + ".json）");
   }
   const presetsPkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
   ok(!presetsPkg.optionalDependencies?.["fl-bash"] && presetsPkg.files.includes("vendor/"), "dsh-flash-presets 随包带 fl-bash（files 含 vendor/，不依赖单独的 fl-bash 包）");
@@ -102,31 +102,31 @@ if (mod2.CONFIG_SCHEMA_SOURCE === "schemastery") {
   const b = mod2.Config["~standard"].validate({ enabled: true });
   ok(JSON.stringify(a.value) === JSON.stringify(b.value), "schemastery 与手写 schema 默认值一致", JSON.stringify(a.value) + " vs " + JSON.stringify(b.value));
   ok(mod2.Config["~standard"].validate({ enabled: "yes" }).issues?.length >= 1, "schemastery 版同样拒绝非布尔");
-  const e = mod2.Config["~standard"].validate({ enabled: true, binPath: "" });
+  const e = mod2.Config["~standard"].validate({ enabled: true, binPath: "", engine: "flash-sh" });
   ok(mod2.resolveConfig(e.value ?? {}, {}).binPath === undefined, "schemastery 版：binPath 空字符串经 resolveConfig 视为未设置");
 } else {
   console.log("  - 当前环境解析不到 @deepseek-ai/schemastery，跳过一致性比较");
 }
 
 const env = (o) => ({ ...o });
-ok(mod.resolveConfig({ enabled: false }, env({ DSH_FLASH_SH: "1" })).enabled === true, "DSH_FLASH_SH=1 ＞ config.enabled=false");
-ok(mod.resolveConfig({ enabled: true }, env({ DSH_FLASH_SH: "0" })).enabled === false, "DSH_FLASH_SH=0 ＞ config.enabled=true");
-ok(mod.resolveConfig({ enabled: true }, env({})).enabled === true, "无环境变量 → config.enabled");
-ok(mod.resolveConfig({}, env({})).enabled === false, "都没有 → false");
-ok(mod.resolveConfig({}, env({ DSH_FLASH_SH: "yes" })).enabled === false, "DSH_FLASH_SH 只认 0/1");
+ok(mod.resolveConfig({ engine: 'flash-sh', enabled: false }, env({ DSH_FLASH_SH: "1" })).enabled === true, "DSH_FLASH_SH=1 ＞ config.enabled=false");
+ok(mod.resolveConfig({ engine: 'flash-sh', enabled: true }, env({ DSH_FLASH_SH: "0" })).enabled === false, "DSH_FLASH_SH=0 ＞ config.enabled=true");
+ok(mod.resolveConfig({ engine: 'flash-sh', enabled: true }, env({})).enabled === true, "无环境变量 → config.enabled");
+ok(mod.resolveConfig({ engine: 'flash-sh', }, env({})).enabled === false, "都没有 → false");
+ok(mod.resolveConfig({ engine: 'flash-sh', }, env({ DSH_FLASH_SH: "yes" })).enabled === false, "DSH_FLASH_SH 只认 0/1");
 {
-  const r = mod.resolveConfig({ binPath: "/cfg" }, env({ DSH_FLASH_SH_BIN: "/x" }));
+  const r = mod.resolveConfig({ engine: 'flash-sh', binPath: "/cfg" }, env({ DSH_FLASH_SH_BIN: "/x" }));
   ok(r.binPath === "/x" && r.binSource === "env", "DSH_FLASH_SH_BIN 覆盖 binPath，并记来源（apply 据此打日志）");
-  ok(mod.resolveConfig({ binPath: "" }, env({ DSH_FLASH_SH_BIN: "" })).binPath === undefined && mod.resolveConfig({ binPath: "" }, env({})).binSource === "bundled", "空 binPath / 空 DSH_FLASH_SH_BIN 都 = 用内置 exe");
+  ok(mod.resolveConfig({ engine: 'flash-sh', binPath: "" }, env({ DSH_FLASH_SH_BIN: "" })).binPath === undefined && mod.resolveConfig({ engine: 'flash-sh', binPath: "" }, env({})).binSource === "bundled", "空 binPath / 空 DSH_FLASH_SH_BIN 都 = 用内置 exe");
 }
-ok(mod.decide(mod.resolveConfig({}, env({}))).register === false, "默认不注册");
-ok(mod.decide(mod.resolveConfig({ enabled: true }, env({})), "linux", "x64").register === false, "Linux 开了也不注册");
-ok(mod.decide(mod.resolveConfig({ enabled: true }, env({})), "win32", "arm64").register === false, "win32-arm64 不注册");
-const winDecision = mod.decide(mod.resolveConfig({ enabled: true, binPath: "" }, env({})), "win32", "x64");
+ok(mod.decide(mod.resolveConfig({ engine: 'flash-sh', }, env({}))).register === false, "默认不注册");
+ok(mod.decide(mod.resolveConfig({ engine: 'flash-sh', enabled: true }, env({})), "linux", "x64").register === false, "Linux 开了也不注册");
+ok(mod.decide(mod.resolveConfig({ engine: 'flash-sh', enabled: true }, env({})), "win32", "arm64").register === false, "win32-arm64 不注册");
+const winDecision = mod.decide(mod.resolveConfig({ engine: 'flash-sh', enabled: true, binPath: "" }, env({})), "win32", "x64");
 ok(winDecision.register === true && winDecision.bin === mod.DEFAULT_BIN && winDecision.custom === false, "win32-x64 + enabled（binPath 空）→ 用包内 vendor exe，非自定义", JSON.stringify(winDecision));
 ok(mod.DEFAULT_BIN === exe, "DEFAULT_BIN 指向 vendor/win32-x64/flash-sh.exe", mod.DEFAULT_BIN);
-ok(mod.decide(mod.resolveConfig({ enabled: true, allowNonWindows: true, binPath: "" }, env({})), "linux", "x64").register === false, "非 Windows 测试模式：binPath 空 = 没给");
-const custom = mod.decide(mod.resolveConfig({ enabled: true, allowNonWindows: true, binPath: process.execPath }, env({})), "linux", "x64");
+ok(mod.decide(mod.resolveConfig({ engine: 'flash-sh', enabled: true, allowNonWindows: true, binPath: "" }, env({})), "linux", "x64").register === false, "非 Windows 测试模式：binPath 空 = 没给");
+const custom = mod.decide(mod.resolveConfig({ engine: 'flash-sh', enabled: true, allowNonWindows: true, binPath: process.execPath }, env({})), "linux", "x64");
 ok(custom.register === true && custom.custom === true, "binPath 指向非内置 exe → custom=true（apply 打 warn + sha256）");
 ok(/^[0-9a-f]{64}$/.test(mod.sha256File(exe)) && mod.sha256File(exe) === digest, "sha256File");
 
@@ -286,7 +286,7 @@ ok(mod.needsApproval("read-only", "read-only") === true && mod.needsApproval("re
       },
     },
   });
-  const cfg = mod.resolveConfig({ enabled: true }, {});
+  const cfg = mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {});
   const where = { cwd: tmp, workspace: tmp };
   const run = (cmd, a, c = cfg, memory) => mod.gate({}, c, { agent: a, callId: "x", signal: new AbortController().signal }, cmd, where, memory);
   const mem = new mod.SessionApprovals();
@@ -295,7 +295,7 @@ ok(mod.needsApproval("read-only", "read-only") === true && mod.needsApproval("re
   // （改为按命令名记忆、只读命令免问之后，这几条原用 ls 的用例换成非只读的 npm；语义不变）
   let r = await run("npm test", A, cfg, mem);
   ok(asked.length === 1 && r.asked === true && r.remembered === "npm", "第一次 npm test：弹审批，批准后记住");
-  ok(/Approving also stops asking, for the rest of this session, about the command npm:/.test(asked[0].reason) && asked[0].toolName === "fl_bash", "审批理由写明会话内记忆的范围（按命令名）", asked[0].reason);
+  ok(/Approving also stops asking, for the rest of this session, about the command npm:/.test(asked[0].reason) && asked[0].toolName === "niu-bash", "审批理由写明会话内记忆的范围（按命令名）", asked[0].reason);
   r = await run("npm run build", A, cfg, mem);
   ok(asked.length === 1 && r.asked === false, "同会话同一命令名：不再问");
   r = await run("npm test | node-fmt", A, cfg, mem);
@@ -305,7 +305,7 @@ ok(mod.needsApproval("read-only", "read-only") === true && mod.needsApproval("re
   await run("rm -rf build", A, cfg, mem);
   await run("rm -rf build", A, cfg, mem);
   ok(asked.length === 5 && /confirmed every time: recursive\/forced delete/.test(asked[4].reason), "危险命令：每次都问，理由里写明原因", asked[4] && asked[4].reason);
-  const noMem = mod.resolveConfig({ enabled: true, approvalMemory: "off" }, {});
+  const noMem = mod.resolveConfig({ engine: 'flash-sh', enabled: true, approvalMemory: "off" }, {});
   const before = asked.length;
   await run("pwd", A, noMem, mem);
   await run("pwd", A, noMem, mem);
@@ -337,7 +337,7 @@ ok(mod.needsApproval("read-only", "read-only") === true && mod.needsApproval("re
   threw = "";
   try { await mod.gate({}, cfg, {}, "pwd", where, new mod.SessionApprovals()); } catch (error) { threw = error.message; }
   ok(/no approval channel/.test(threw), "没有 agent（拿不到会话）→ 拒绝执行", threw);
-  r = await mod.gate({}, mod.resolveConfig({ enabled: true, approval: "off" }, {}), {}, "pwd", where, new mod.SessionApprovals());
+  r = await mod.gate({}, mod.resolveConfig({ engine: 'flash-sh', enabled: true, approval: "off" }, {}), {}, "pwd", where, new mod.SessionApprovals());
   ok(r.asked === false, "approval=off → 不问也不拦");
   mode = "danger-full-access";
   approvalImpl = async () => { throw new Error("should not be called"); };
@@ -425,7 +425,7 @@ ok(mod.needsApproval("read-only", "read-only") === true && mod.needsApproval("re
   } } });
   const where = { cwd: tmp, workspace: tmp };
   const run = (cmd, a, c2, memory) => mod.gate({}, c2, { agent: a, callId: "x", signal: new AbortController().signal }, cmd, where, memory);
-  const cfg = mod.resolveConfig({ enabled: true }, {});
+  const cfg = mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {});
   const mem = new mod.SessionApprovals();
   const A = agent("ro1");
   let r = await run("ls -la", A, cfg, mem);
@@ -437,7 +437,7 @@ ok(mod.needsApproval("read-only", "read-only") === true && mod.needsApproval("re
   ok(asked.length === 0 && r.readOnly === true, "只读会话：纯只读命令也放行");
   r = await run("echo x > a.txt", A, cfg, mem);
   ok(asked.length === 1, "只读会话：写文件照样审批");
-  const roCfg = mod.resolveConfig({ enabled: true, approval: "read-only" }, {});
+  const roCfg = mod.resolveConfig({ engine: 'flash-sh', enabled: true, approval: "read-only" }, {});
   r = await run("cat a.txt", agent("ro1b"), roCfg, new mod.SessionApprovals());
   ok(asked.length === 1 && r.readOnly === true, "approval=read-only + 只读会话：纯只读命令放行");
   mode = "missing";
@@ -446,10 +446,10 @@ ok(mod.needsApproval("read-only", "read-only") === true && mod.needsApproval("re
   ok(asked.length === 1, "拿不到会话模式：只读命令也要审批（失败即关闭）");
   mode = "workspace-write";
   asked = [];
-  const noMem = mod.resolveConfig({ enabled: true, approvalMemory: "off" }, {});
+  const noMem = mod.resolveConfig({ engine: 'flash-sh', enabled: true, approvalMemory: "off" }, {});
   await run("ls", agent("ro3"), noMem, new mod.SessionApprovals());
   ok(asked.length === 1, "approvalMemory=off（每次都问）：只读命令也问");
-  const offCfg = mod.resolveConfig({ enabled: true, approval: "off" }, {});
+  const offCfg = mod.resolveConfig({ engine: 'flash-sh', enabled: true, approval: "off" }, {});
   r = await mod.gate({}, offCfg, {}, "rm -rf x", where, new mod.SessionApprovals());
   ok(r.asked === false && r.readOnly === undefined, "approval=off 行为不变");
 
@@ -771,10 +771,10 @@ if (process.platform !== "win32") {
     };
   };
   const bin = process.execPath;
-  const base = { enabled: true, allowNonWindows: true, binPath: bin };
+  const base = { enabled: true, allowNonWindows: true, binPath: bin, engine: "flash-sh" };
   const presetsPlugin = mod.createPlugin({ owner: "dsh-flash-presets" });
   const standalonePlugin = mod.default;
-  ok(standalonePlugin.name === "fl-bash" && typeof presetsPlugin.apply === "function" && presetsPlugin.Config === mod.Config, "createPlugin 返回完整插件对象（name / inject / Config / apply）");
+  ok(standalonePlugin.name === "niu-bash" && typeof presetsPlugin.apply === "function" && presetsPlugin.Config === mod.Config, "createPlugin 返回完整插件对象（name / inject / Config / apply）");
   const saved = { ...process.env };
   delete process.env.DSH_FL_BASH;
   delete process.env.DSH_FL_BASH_BIN;
@@ -790,12 +790,12 @@ if (process.platform !== "win32") {
     if (order === "standalone-first") { standalonePlugin.apply(cS, base); presetsPlugin.apply(cP, base); }
     else { presetsPlugin.apply(cP, base); standalonePlugin.apply(cS, base); }
     const snap = mod.claimsSnapshot().filter((x) => x.active);
-    ok(reg.tools.size === 1 && snap.length === 1 && snap[0].owner === "dsh-flash-presets", order + "：只注册一个 fl_bash，归 presets 子功能", JSON.stringify(mod.claimsSnapshot()) + " " + logs.join(" | "));
-    ok(logs.some((l) => /provided by dsh-flash-presets.*fl-bash（单独安装，fl-bash-standalone 行） skips registering it/.test(l)), order + "：独立行写日志说明让位", logs.join(" | "));
+    ok(reg.tools.size === 1 && snap.length === 1 && snap[0].owner === "dsh-flash-presets", order + "：只注册一个 niu-bash，归 presets 子功能", JSON.stringify(mod.claimsSnapshot()) + " " + logs.join(" | "));
+    ok(logs.some((l) => /provided by dsh-flash-presets.*niu-bash（单独安装，niu-bash 行） skips registering it/.test(l)), order + "：独立行写日志说明让位", logs.join(" | "));
     ok(reg.calls === 1 && !logs.some((l) => /handed over/.test(l)), order + "：启动期间 register 只被调用 1 次（独立行不先注册再交出，没有双注册窗口）", "calls=" + reg.calls + " " + logs.join(" | "));
     cP.dispose();
     const after = mod.claimsSnapshot();
-    ok(reg.tools.size === 1 && after.length === 1 && after[0].owner === "fl-bash" && after[0].active, order + "：presets 那边卸载后独立行接管", JSON.stringify(after));
+    ok(reg.tools.size === 1 && after.length === 1 && after[0].owner === "niu-bash" && after[0].active, order + "：presets 那边卸载后独立行接管", JSON.stringify(after));
     cS.dispose();
     ok(reg.tools.size === 0 && mod.claimsSnapshot().length === 0, order + "：都卸载后注册表干净");
   }
@@ -815,7 +815,7 @@ if (process.platform !== "win32") {
       if (name === "workingDirectory") return workingDirectory;
       if (name === "sandboxPolicy") policyReads++;
     } } };
-    const pending = reg.get("fl_bash").execute({ command: "echo late" }, { agent });
+    const pending = reg.get("niu-bash").execute({ command: "echo late" }, { agent });
     if (release === "agent") hooks["agent/disposed"]({ agent });
     else ctx.dispose();
     resume(process.cwd());
@@ -842,7 +842,7 @@ if (process.platform !== "win32") {
     ok(reg.calls === 1 && mod.claimsSnapshot().find((x) => x.active)?.owner === "dsh-flash-presets", "presets 子功能到来：只注册它一次");
     ok(logs.some((l) => /Its settings differ and are NOT in effect: approval \("sandboxed" here vs "off"\)/.test(l)), "两边配置矛盾：独立行让位时 warn 写明哪些字段不生效", logs.filter((l) => /differ/.test(l)).join(" | "));
     cP.dispose();
-    ok(reg.tools.size === 1 && mod.claimsSnapshot().find((x) => x.active)?.owner === "fl-bash", "presets 卸载后独立行接管");
+    ok(reg.tools.size === 1 && mod.claimsSnapshot().find((x) => x.active)?.owner === "niu-bash", "presets 卸载后独立行接管");
     cS.dispose();
   }
   {
@@ -864,7 +864,7 @@ if (process.platform !== "win32") {
     const reg = mkRegistry();
     const logs = [];
     const cS = mkCtx(reg, logs);
-    cS.fiber = { entry: { parent: { data: [{ id: "fl-bash-standalone", name: "fl-bash" }, { id: "other", name: "x" }] } } };
+    cS.fiber = { entry: { parent: { data: [{ id: "unrelated-standalone", name: "fl-bash" }, { id: "other", name: "x" }] } } };
     standalonePlugin.apply(cS, base);
     ok(reg.calls === 1 && !logs.some((l) => /waiting/.test(l)), "加载器配置里没有 presets 的 fl-bash 行 → 独立行立即注册");
     cS.dispose();
@@ -915,21 +915,21 @@ if (process.platform !== "win32") {
     presetsPlugin.apply(cP, base);
     ok(under.tools.size === 1 && mod.claimsSnapshot().filter((x) => x.active).map((x) => x.owner).join() === "dsh-flash-presets" && logs.some((l) => /no 'layers' field/.test(l)), "没有 layers：仍只注册一个，presets 优先，并记日志", JSON.stringify(mod.claimsSnapshot()));
     cP.dispose();
-    ok(under.tools.size === 1 && mod.claimsSnapshot()[0]?.owner === "fl-bash", "没有 layers：presets 卸载后独立行接管");
+    ok(under.tools.size === 1 && mod.claimsSnapshot()[0]?.owner === "niu-bash", "没有 layers：presets 卸载后独立行接管");
     cS.dispose();
   }
   mod._setDeferTimings({ long: 15000, short: 3000 });
   resetIntent();
-  // 第三方已注册 fl_bash：不抢，等它消失
+  // 第三方已注册 niu-bash：不抢，等它消失
   {
     const reg = mkRegistry();
     const logs = [];
-    const foreignDispose = reg.register({ name: "fl_bash", description: "third-party" });
+    const foreignDispose = reg.register({ name: "niu-bash", description: "third-party" });
     const cP = mkCtx(reg, logs);
     presetsPlugin.apply(cP, base);
-    ok(reg.tools.get("fl_bash").description === "third-party" && logs.some((l) => /already registered by another plugin/.test(l)), "第三方已有 fl_bash → 不覆盖，记日志");
+    ok(reg.tools.get("niu-bash").description === "third-party" && logs.some((l) => /already registered by another plugin/.test(l)), "第三方已有 niu-bash → 不覆盖，记日志");
     foreignDispose();
-    ok(reg.tools.get("fl_bash")?.description === mod.DESCRIPTION && logs.some((l) => /took over/.test(l)), "第三方注销后接管");
+    ok(reg.tools.get("niu-bash")?.description === mod.DESCRIPTION && logs.some((l) => /took over/.test(l)), "第三方注销后接管");
     cP.dispose();
   }
   // 自定义 exe：warn + sha256；环境变量换 exe：info
@@ -950,10 +950,10 @@ if (process.platform !== "win32") {
 }
 
 // ── 工具定义 ────────────────────────────────────────────────────────────
-const def = mod.toolDefinition({}, mod.resolveConfig({ enabled: true }, env({})), "/nonexistent");
-ok(def.name === "fl_bash", "工具名 fl_bash（不占 bash/pwsh/run_code）");
-ok(mod.resolveConfig({}, { DSH_FL_BASH: "1", DSH_FLASH_SH: "0" }).enabled === true && mod.resolveConfig({}, { DSH_FLASH_SH: "1" }).enabled === true, "新环境变量 DSH_FL_BASH 优先，旧名 DSH_FLASH_SH 仍认");
-ok(mod.resolveConfig({}, { DSH_FL_BASH_BIN: "/n", DSH_FLASH_SH_BIN: "/o" }).binPath === "/n", "DSH_FL_BASH_BIN 优先于旧名");
+const def = mod.toolDefinition({}, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, env({})), "/nonexistent");
+ok(def.name === "niu-bash", "工具名 niu-bash（不占 bash/pwsh/run_code）");
+ok(mod.resolveConfig({ engine: 'flash-sh', }, { DSH_FL_BASH: "1", DSH_FLASH_SH: "0" }).enabled === true && mod.resolveConfig({ engine: 'flash-sh', }, { DSH_FLASH_SH: "1" }).enabled === true, "新环境变量 DSH_FL_BASH 优先，旧名 DSH_FLASH_SH 仍认");
+ok(mod.resolveConfig({ engine: 'flash-sh', }, { DSH_FL_BASH_BIN: "/n", DSH_FLASH_SH_BIN: "/o" }).binPath === "/n", "DSH_FL_BASH_BIN 优先于旧名");
 ok(def.parameters.additionalProperties === false && def.parameters.required.includes("command"), "参数 schema：command 必填、无多余字段");
 ok(def.timeoutMs === 610000, "宿主侧协作上限 = maxTimeoutMs + 10s");
 const types = [];
@@ -1093,7 +1093,7 @@ if (process.platform === "win32" && fs.existsSync(mod.DEFAULT_BIN)) {
   });
   ok(rAbort.exitCode === 130 && rAbort.stdout === "" && rAbort.error === "cancelled" && took === 0, "P1-F3：预中止 AbortSignal 立即返回 cancelled，不取 standby 也不启动子进程", JSON.stringify(rAbort));
 
-  // P1-F5：旧包 dsh-flash-sh（无 toolName 字段，工具名 flash_sh）的 claim 不压制 fl_bash；presetsRowHint 兼容旧行且不误判已禁用的 fl-bash
+  // P1-F5：旧包 dsh-flash-sh（无 toolName 字段，工具名 flash_sh）的 claim 不压制 niu-bash；presetsRowHint 兼容旧行且不误判已禁用的 fl-bash
   const coord = mod.coordinator();
   const fakeReg = {
     layers: {},
@@ -1112,7 +1112,7 @@ if (process.platform === "win32" && fs.existsSync(mod.DEFAULT_BIN)) {
   const fakeCtx = { get: (n) => (n === "tools" ? fakeReg : undefined), effect(fn) { const d = fn(); effects.push(d); return d; } };
   try {
     mod.default.apply(fakeCtx, { enabled: true, allowNonWindows: true, binPath: process.execPath });
-    ok(fakeReg.tools.has("fl_bash"), "P1-F5：旧包 dsh-flash-sh（无 toolName）的 claim 不阻止 fl_bash 注册");
+    ok(fakeReg.tools.has("niu-bash"), "P1-F5：旧包 dsh-flash-sh（无 toolName）的 claim 不阻止 niu-bash 注册");
   } finally {
     for (const d of effects) d();
     const idx = coord.claims.indexOf(legacyClaim);
@@ -1172,7 +1172,7 @@ if (process.platform === "win32" && fs.existsSync(mod.DEFAULT_BIN)) {
       },
     },
   };
-  const defStat = mod.toolDefinition({}, mod.resolveConfig({ enabled: true }, {}), process.execPath);
+  const defStat = mod.toolDefinition({}, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), process.execPath);
   let statErr = "";
   try {
     await defStat.execute({ command: "npm test", workdir: path.join(os.tmpdir(), "definitely-no-such-dir-999999") }, { agent: denyAgent, callId: "stat1", signal: new AbortController().signal });
@@ -1384,7 +1384,7 @@ if (process.platform === "win32" && fs.existsSync(mod.DEFAULT_BIN)) {
   ];
   for (const [cmd, zhRe, enRe] of ALWAYS) {
     const reasons = mod.sandboxAskReasons(cmd, W);
-    const t = mod.approvalText({ kind: "sandbox", command: cmd, detail: "fl_bash runs inside the DSH sandbox (session mode: workspace-write), but this command is confirmed every time: " + reasons.join("; ") + ".", reasons, mode: "workspace-write", standingMode: "workspace-write" });
+    const t = mod.approvalText({ kind: "sandbox", command: cmd, detail: "niu-bash runs inside the DSH sandbox (session mode: workspace-write), but this command is confirmed every time: " + reasons.join("; ") + ".", reasons, mode: "workspace-write", standingMode: "workspace-write" });
     const en3 = visual(t.displayReason.en).slice(0, 3), zh3 = visual(t.displayReason.zh).slice(0, 3);
     ok(reasons.length > 0 && t.reason === t.displayReason.en && Object.keys(t.displayReason).join() === "en,zh" && Object.values(t.displayReason).every((v) => typeof v === "string"), "reason 与 displayReason.en 相同，displayReason 只有 en/zh 字符串：" + cmd);
     ok(en3[0] === "$ " + cmd && enRe.test(en3[1]) && /^Always asked: /.test(en3[1]) && /inside the DSH sandbox/.test(en3[2]), "英文前 3 行：命令 / 每次都问的原因 / 沙箱内：" + cmd, JSON.stringify(en3));
@@ -1401,7 +1401,7 @@ if (process.platform === "win32" && fs.existsSync(mod.DEFAULT_BIN)) {
     ok(zh.endsWith("完整命令：\n" + mod.commandPreview(cmd)) && t.reason.endsWith("Command:\n" + mod.commandPreview(cmd)), "第一行放不全时，最后附完整命令（commandPreview）");
   }
   // 回退路线：可记忆时第 2 行写批准后不再问哪些；每次都问时写原因；沙箱外
-  const fb = mod.approvalText({ kind: "fallback", command: "npm test | node-fmt", detail: "fl_bash runs outside the DSH sandbox (session mode: workspace-write). Approving also stops asking …", reasons: [], remember: true, scope: { names: ["npm", "node-fmt"], features: ["|"] }, mode: "workspace-write" });
+  const fb = mod.approvalText({ kind: "fallback", command: "npm test | node-fmt", detail: "niu-bash runs outside the DSH sandbox (session mode: workspace-write). Approving also stops asking …", reasons: [], remember: true, scope: { names: ["npm", "node-fmt"], features: ["|"] }, mode: "workspace-write" });
   ok(visual(fb.displayReason.zh)[1] === "批准后本会话不再问：npm、node-fmt、管道" && /沙箱外.*workspace-write/.test(visual(fb.displayReason.zh)[2]), "回退路线可记忆：中文第 2 行写明会话内不再问的范围，第 3 行沙箱外", fb.displayReason.zh);
   ok(/^Also allows this session: npm, node-fmt, pipes$/.test(visual(fb.reason)[1]), "回退路线可记忆：英文第 2 行", visual(fb.reason)[1]);
   const fb2 = mod.approvalText({ kind: "fallback", command: "rm -rf build", detail: "x", reasons: ["recursive/forced delete (rm -rf)"], remember: false, mode: undefined });
@@ -1589,7 +1589,7 @@ console.log(m.spillUsage().dir);`;
       if (n === "approval") return { request: async () => { asked8 += 1; return "allowed-once"; } };
       return undefined;
     } } };
-    const cfg8 = mod.resolveConfig({ enabled: true }, {});
+    const cfg8 = mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {});
     const W8 = { cwd: os.tmpdir(), workspace: os.tmpdir() };
     await mod.gate({}, cfg8, { agent: agent8, callId: "m1" }, "echo hi > notes.txt", W8, mem8);
     ok(asked8 === 1, "第八轮审计：workspace-write 首次写请求审批");
@@ -1658,7 +1658,7 @@ console.log(m.spillUsage().dir);`;
       if (n === "approval") return { request: async () => { mode10 = "read-only"; return "allowed-once"; } };
       return undefined;
     } } };
-    const res10 = await mod.gate({}, mod.resolveConfig({ enabled: true }, {}), { agent: agent10, callId: "g10" }, "echo hi > notes.txt", { cwd: os.tmpdir(), workspace: os.tmpdir() }, mem10);
+    const res10 = await mod.gate({}, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), { agent: agent10, callId: "g10" }, "echo hi > notes.txt", { cwd: os.tmpdir(), workspace: os.tmpdir() }, mem10);
     ok(res10.remembered === undefined && !mem10.has(sess10, "feat:>@echo", "read-only"), "第十轮：gate() 审批期间 mode 变为 read-only 时不记忆写特征", JSON.stringify(res10));
 
     // 第十一轮审计回归：env.js 扩展劫持变量与 GIT_CONFIG_EXEC、spill 会话清理与超时尾窗、gate 策略失效/根变更、approval-ui 组合字符上限
@@ -1734,7 +1734,7 @@ console.log(m.spillUsage().dir);`;
       return undefined;
     } } };
     let err11a = "";
-    try { await mod.gate({}, mod.resolveConfig({ enabled: true }, {}), { agent: agent11a, callId: "g11a" }, "echo hi > notes.txt", { cwd: root11, workspace: root11 }, mem11); } catch (e) { err11a = e.message; }
+    try { await mod.gate({}, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), { agent: agent11a, callId: "g11a" }, "echo hi > notes.txt", { cwd: root11, workspace: root11 }, mem11); } catch (e) { err11a = e.message; }
     ok(/unavailable while approval was pending/.test(err11a), "第十一轮：gate() 审批期间策略变为 unavailable 时 fail-closed", err11a);
     mode11 = "workspace-write";
     const sess11b = { id: "gate-root-11" };
@@ -1744,7 +1744,7 @@ console.log(m.spillUsage().dir);`;
       return undefined;
     } } };
     let err11b = "";
-    try { await mod.gate({}, mod.resolveConfig({ enabled: true }, {}), { agent: agent11b, callId: "g11b" }, "echo hi > notes.txt", { cwd: os.tmpdir(), workspace: os.tmpdir() }, mem11); } catch (e) { err11b = e.message; }
+    try { await mod.gate({}, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), { agent: agent11b, callId: "g11b" }, "echo hi > notes.txt", { cwd: os.tmpdir(), workspace: os.tmpdir() }, mem11); } catch (e) { err11b = e.message; }
     ok(/workspace root changed while approval was pending/.test(err11b), "第十一轮：gate() 审批期间 workspaceRoot 变更时 fail-closed", err11b);
   }
 }
@@ -1753,7 +1753,7 @@ console.log(m.spillUsage().dir);`;
 {
   ok(mod.validateConfig({ disablePwsh: "bad" }).issues !== undefined, "disablePwsh 非布尔值被 schema 拒绝");
   ok(mod.validateConfig({}).value.disablePwsh === true, "disablePwsh 默认 true");
-  ok(mod.resolveConfig({ enabled: true, disablePwsh: false }, {}).disablePwsh === false, "disablePwsh: false 可显式关闭");
+  ok(mod.resolveConfig({ engine: 'flash-sh', enabled: true, disablePwsh: false }, {}).disablePwsh === false, "disablePwsh: false 可显式关闭");
 
   let flActive = true;
   let guardFn = null;
@@ -1767,7 +1767,7 @@ console.log(m.spillUsage().dir);`;
   const a2 = mkAgent("a2");
   const regStub = {
     guard(fn) { guardFn = fn; return () => { guardFn = null; }; },
-    get(name) { return name === "fl_bash" && flActive ? { name: "fl_bash" } : undefined; },
+    get(name) { return name === "niu-bash" && flActive ? { name: "niu-bash" } : undefined; },
   };
   let createdHandler = null;
   const ctxStub = {
@@ -1781,9 +1781,9 @@ console.log(m.spillUsage().dir);`;
   createdHandler({ agent: a2 });
   ok(restrictions.length === 2, "agent/created 新 Agent 挂限制且不重复挂");
   const denyMsg = guardFn({ name: "pwsh" });
-  ok(typeof denyMsg === "string" && /fl_bash/.test(denyMsg) && guardFn({ name: "fl_bash" }) === undefined, "guard 仅拦截 pwsh 并提示改用 fl_bash");
+  ok(typeof denyMsg === "string" && /niu-bash/.test(denyMsg) && guardFn({ name: "niu-bash" }) === undefined, "guard 仅拦截 pwsh 并提示改用 niu-bash");
   flActive = false;
-  ok(guardFn({ name: "pwsh" }) === undefined, "fl_bash 不可用时 guard 自动放行 pwsh（防无 shell 真空）");
+  ok(guardFn({ name: "pwsh" }) === undefined, "niu-bash 不可用时 guard 自动放行 pwsh（防无 shell 真空）");
   flActive = true;
   releaseDenial();
   ok(restrictions.every((x) => x.off) && guardFn === null && createdHandler === null, "release 释放全部 pwsh 限制与监听");

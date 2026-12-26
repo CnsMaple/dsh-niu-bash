@@ -18,6 +18,7 @@ let ok = run(process.execPath, [path.join(dir, "unit.mjs")]);
 ok = run(process.execPath, [path.join(dir, "adversarial.mjs")]) && ok;
 ok = run(process.execPath, [path.join(dir, "sandbox.mjs")]) && ok;
 ok = run(process.execPath, [path.join(dir, "sandbox-standby.mjs")]) && ok;
+if (process.platform === "win32") { ok = run(process.execPath, [path.join(dir, "niu-engine.mjs")]) && ok; ok = run(process.execPath, [path.join(dir, "skill-gen.mjs")]) && ok; }
 ok = run(process.execPath, [path.join(dir, "host.mjs")]) && ok;
 if (process.env.FLASH_SH_TEST_BIN) {
   ok = run(process.execPath, [path.join(dir, "read-regress.mjs"), process.env.FLASH_SH_TEST_BIN]) && ok;
@@ -27,5 +28,5 @@ if (process.env.FLASH_SH_TEST_BIN) {
 } else console.log("read 回归 / 进程树收尾：跳过（未设置 FLASH_SH_TEST_BIN）");
 if (process.env.DSH_REAL_NM) ok = run("bash", [path.join(dir, "real-dsh.sh")]) && ok;
 else console.log("real-dsh：跳过（未设置 DSH_REAL_NM）");
-console.log(ok ? "fl-bash 自测：全部通过" : "fl-bash 自测：有失败");
+console.log(ok ? "niu-bash 自测：全部通过" : "niu-bash 自测：有失败");
 process.exit(ok ? 0 : 1);

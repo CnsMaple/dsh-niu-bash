@@ -160,7 +160,7 @@ console.log("fl-bash 沙箱待命池（SandboxedStandbyPool）单元测试");
     approval: { request: async () => "allowed-once" },
   };
   const pool = new mod.SandboxedStandbyPool(fakeBin, { enabled: true, isBundled: true, maxSlots: 2 });
-  const def = mod.toolDefinition({ get: (n) => services[n] }, mod.resolveConfig({ enabled: true }, {}), fakeBin, { sandboxStandbyPool: pool });
+  const def = mod.toolDefinition({ get: (n) => services[n] }, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), fakeBin, { sandboxStandbyPool: pool });
   const exec1 = { agent: { session: { id: "s1", header: { cwd: ws }, cwd: ws } }, callId: "c1" };
 
   // 第一次：冷启动走 direct，然后后台预热
@@ -274,7 +274,7 @@ for (const failure of ["EPIPE", "signal", "throw"]) {
     approval: { request: async () => "allowed-once" },
   };
   const sbState = new mod.SandboxState();
-  const def = mod.toolDefinition({ get: (n) => services[n] }, mod.resolveConfig({ enabled: true }, {}), fakeBin, { sandboxStandbyPool: fakeBrokenPool, sandboxState: sbState });
+  const def = mod.toolDefinition({ get: (n) => services[n] }, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), fakeBin, { sandboxStandbyPool: fakeBrokenPool, sandboxState: sbState });
   const exec = { agent: { session: { id: "retry-s", header: { cwd: ws }, cwd: ws } }, callId: "cr" };
 
   const r = await def.execute({ command: "echo safe-retry" }, exec);
@@ -368,7 +368,7 @@ for (const failure of ["EPIPE", "signal", "throw"]) {
     workingDirectory: { ensure: async () => ws },
     approval: { request: async () => "allowed-once" },
   };
-  const def102 = mod.toolDefinition({ get: (n) => services102[n] }, mod.resolveConfig({ enabled: true }, {}), fakeBin, { sandboxState: sbState102 });
+  const def102 = mod.toolDefinition({ get: (n) => services102[n] }, mod.resolveConfig({ engine: 'flash-sh', enabled: true }, {}), fakeBin, { sandboxState: sbState102 });
   const exec102 = { agent: { session: { id: "s102", header: { cwd: ws }, cwd: ws } }, callId: "c102" };
 
   const cwdFailure = new Error("workspace unavailable");

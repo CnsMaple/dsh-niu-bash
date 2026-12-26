@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "fl-bash",
-    "description": "Windows x64 上的 Bash 兼容 shell 工具 fl_bash：内置单文件解释器，不需要 Git Bash / WSL / MSYS2。默认开启 fl_bash 并屏蔽原生 pwsh（可配置 disablePwsh 关闭）。"
+    "title": "niu-bash",
+    "description": "由 Niubash 驱动的 Bash 5.3 兼容 shell 工具 niu-bash（不需要 Git Bash / WSL / MSYS2），运行时通过 niu 命令动态生成并注册官方技能。默认开启并在生效期间屏蔽原生 pwsh（可用 disablePwsh 关闭）。"
   }
 }

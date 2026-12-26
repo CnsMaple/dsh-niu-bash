@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "fl-bash",
-    "description": "fl_bash, a Bash-compatible shell tool for Windows x64 with a bundled single-file interpreter (no Git Bash / WSL / MSYS2). Enabled by default and masks the native pwsh tool while active (configurable via disablePwsh)."
+    "title": "niu-bash",
+    "description": "niu-bash, a Bash 5.3-compatible shell tool powered by Niubash (no Git Bash / WSL / MSYS2), dynamically generating its niu skill via the niu CLI. Enabled by default and masks native pwsh while active (disablePwsh configurable)."
   }
 }

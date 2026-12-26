@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 最小宿主自测：用仓库 node_modules 里真实的 @deepseek-ai/cordis + dsh-system-prompt + dsh-tools（与 DSH 同版本的包）
 // 搭一个 cordis Context，把本插件当普通插件挂上（等价于补丁行 insert 之后 Loader 做的 ctx.plugin(mod, config)），
-// 再走 dsh-tools 的真实执行管线（tools.execute）调用 fl_bash。
+// 再走 dsh-tools 的真实执行管线（tools.execute）调用 niu-bash。
 //
 // 需要一个当前平台可运行的 flash-sh：FLASH_SH_TEST_BIN=/path/to/flash-sh（Linux 版用 native/flash-sh/build.sh 编）。
 // 非 Windows 上靠 DSH_FLASH_SH_ANY_PLATFORM=1 + binPath 进入开发模式。
@@ -138,8 +138,8 @@ function schemasOf(tools) {
 async function call(ctx, args, signal) {
   const callId = "c" + ++callN;
   signal ??= new AbortController().signal;
-  if (typeof ctx.tools.setExecutor !== "function" && typeof ctx.tools.setRoot !== "function") return ctx.tools.execute({ callId, name: "fl_bash", arguments: args, signal });
-  const batch = await ctx.tools.execute({ calls: [{ id: callId, name: "fl_bash", arguments: JSON.stringify(args) }], signal });
+  if (typeof ctx.tools.setExecutor !== "function" && typeof ctx.tools.setRoot !== "function") return ctx.tools.execute({ callId, name: "niu-bash", arguments: args, signal });
+  const batch = await ctx.tools.execute({ calls: [{ id: callId, name: "niu-bash", arguments: JSON.stringify(args) }], signal });
   return batch.results.find((r) => r.callId === callId)?.result;
 }
 const valueOf = (res) => res && (res.value ?? res.structured ?? res.output ?? res.result);
@@ -151,14 +151,14 @@ const valueOf = (res) => res && (res.value ?? res.structured ?? res.output ?? re
   const fiber = ctx.plugin(mod, { binPath: bin });
   await fiber;
   await tick();
-  ok(ctx.tools.get("fl_bash") === undefined, "默认 enabled:false → 不注册");
+  ok(ctx.tools.get("niu-bash") === undefined, "默认 enabled:false → 不注册");
   ok(sawLog(/not registered: disabled/), "日志说明未注册原因", logs.join(" | "));
   // 配置校验：错误类型被 cordis 拒绝（Config["~standard"].validate 生效）
   let rejected = false;
   try {
     const f = ctx.plugin(mod, { enabled: "yes", binPath: bin });
     await f;
-    rejected = ctx.tools.get("fl_bash") === undefined;
+    rejected = ctx.tools.get("niu-bash") === undefined;
   } catch (error) {
     rejected = true;
   }
@@ -172,23 +172,23 @@ logs.length = 0;
 const fiber = ctx.plugin(mod, { enabled: true, binPath: bin, maxOutputBytes: 4096, approval: "off" });
 await fiber;
 await tick();
-ok(ctx.tools.get("fl_bash") !== undefined, "enabled:true + ANY_PLATFORM + binPath → 已注册");
-ok(sawLog(/\[fl-bash\] fl_bash registered \(/), "日志含 \"[fl-bash] fl_bash registered\"", logs.join(" | "));
+ok(ctx.tools.get("niu-bash") !== undefined, "enabled:true + ANY_PLATFORM + binPath → 已注册");
+ok(sawLog(/\[fl-bash\] niu-bash registered \(/), "日志含 \"[fl-bash] niu-bash registered\"", logs.join(" | "));
 const schemas = schemasOf(ctx.tools);
-ok(schemas.some((s) => s.name === "fl_bash"), "出现在模型可见 schema（native 模式）");
+ok(schemas.some((s) => s.name === "niu-bash"), "出现在模型可见 schema（native 模式）");
 // PTC：SDK 投影里也有它（run_code 程序内可调）
 // ≤0.2.1 有 tools.sdkSchemas()；0.2.2 起 SDK 由 PTC executor 从定义生成，没有这个方法 → 改查定义本身带对象型输出 schema
 // （PTC executor 生成返回类型所需的就是它）。
 if (typeof ctx.tools.sdkSchemas === "function") {
   try {
     const sdk = ctx.tools.sdkSchemas();
-    ok(sdk.some((s) => s.name === "fl_bash" && s.output && s.output.type === "object"), "出现在 PTC SDK 投影（sdkSchemas），带输出 schema");
+    ok(sdk.some((s) => s.name === "niu-bash" && s.output && s.output.type === "object"), "出现在 PTC SDK 投影（sdkSchemas），带输出 schema");
   } catch (error) {
     ok(false, "sdkSchemas()", error.message);
   }
 } else {
-  const defs = typeof ctx.tools.definitions === "function" ? ctx.tools.definitions() : [ctx.tools.get("fl_bash")];
-  const def = defs.find((d) => d && d.name === "fl_bash");
+  const defs = typeof ctx.tools.definitions === "function" ? ctx.tools.definitions() : [ctx.tools.get("niu-bash")];
+  const def = defs.find((d) => d && d.name === "niu-bash");
   const out = def && def.output && (def.output.schema ?? def.output);
   ok(out && out.type === "object", "定义带对象型输出 schema（本宿主没有 sdkSchemas，PTC SDK 由 executor 生成）", JSON.stringify(def && def.output));
   console.log("  · executor：" + executorSource);
@@ -242,11 +242,11 @@ delete process.env.DSH_HOST_TEST;
   const readProfile = 'printf "%s|" "$DSH_PROFILE" "$DSH_PROFILE_DIR" "$DSH_INSTALL_DIR" "$DSH_NODE_EXECUTABLE"';
   const profile = valueOf(await call(ctx, { command: readProfile, workdir: tmp }));
   ok(facts.DSH_PROFILE === "web" && profile?.stdout === profileKeys.map(key => (facts[key] ?? "") + "|").join(""),
-    "fl_bash 读取宿主实际提供的 profile、安装目录和 Node 路径");
+    "niu-bash 读取宿主实际提供的 profile、安装目录和 Node 路径");
   const dispose = registry.register({
     name: "test-fl-bash",
     variables: { DSH_REGION: { description: "Test region" } },
-    resolve: exec => ({ DSH_REGION: exec.name === "fl_bash" ? exec.callId : "missing" }),
+    resolve: exec => ({ DSH_REGION: exec.name === "niu-bash" ? exec.callId : "missing" }),
   });
   process.env.DSH_REGION = "ambient";
   process.env.DSH_SESSION_ID = "ambient";
@@ -291,7 +291,7 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
     if (name === "workingDirectory") return { ensure: async () => tmp };
     return undefined;
   } } };
-  const sdef = mod.toolDefinition(ctx, mod.resolveConfig({ enabled: true, binPath: bin }), bin);
+  const sdef = mod.toolDefinition(ctx, mod.resolveConfig({ engine: 'flash-sh', enabled: true, binPath: bin }), bin);
   const vals = [
     await sdef.execute({ command: 'echo "in-sandbox:$DSH_SESSION_ID"' }, { agent: sbAgent, callId: "sb1" }),
     await sdef.execute({ command: "echo denied >&2; echo 'x: Permission denied' >&2; exit 1" }, { agent: sbAgent, callId: "sb2" }),
@@ -306,7 +306,7 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
   ok(/\[sandbox: file access denied under workspace-write mode\]/.test(mod.renderResult(vals[1])), "被拒结果渲染出 [sandbox: …] 标记");
 }
 
-// ── 3. 审批闸：fl_bash 不受沙箱约束，会话不是「完全访问」时请求审批；同会话同类命令记住 ─────────────
+// ── 3. 审批闸：niu-bash 不受沙箱约束，会话不是「完全访问」时请求审批；同会话同类命令记住 ─────────────
 {
   let asked = 0;
   let answer = "rejected";
@@ -316,13 +316,13 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
     ctx: {
       get(name) {
         if (name === "sandboxPolicy") return mode === undefined ? undefined : { resolve: () => ({ mode }) };
-        if (name === "approval") return { request: async (req) => { asked += 1; if (answer === "throw") throw new Error("boom"); return req.toolName === "fl_bash" ? answer : "unavailable"; } };
+        if (name === "approval") return { request: async (req) => { asked += 1; if (answer === "throw") throw new Error("boom"); return req.toolName === "niu-bash" ? answer : "unavailable"; } };
         if (name === "workingDirectory") return { ensure: async () => tmp };
         return undefined;
       },
     },
   };
-  const def = mod.toolDefinition(ctx, mod.resolveConfig({ enabled: true, binPath: bin }), bin);
+  const def = mod.toolDefinition(ctx, mod.resolveConfig({ engine: 'flash-sh', enabled: true, binPath: bin }), bin);
   const run = (command, id) => def.execute({ command }, { agent: fakeAgent, callId: id, signal: new AbortController().signal });
   let threw = "";
   try { await run("echo should-not-run > marker.txt", "a1"); } catch (error) { threw = error.message; }
@@ -347,13 +347,13 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
   mode = "danger-full-access";
   r = await run("echo free", "a3");
   ok(asked === 6 && r.stdout === "free\n", "完全访问会话：不弹审批");
-  const ro = mod.toolDefinition(ctx, mod.resolveConfig({ enabled: true, binPath: bin, approval: "read-only" }), bin);
+  const ro = mod.toolDefinition(ctx, mod.resolveConfig({ engine: 'flash-sh', enabled: true, binPath: bin, approval: "read-only" }), bin);
   mode = "workspace-write";
   r = await ro.execute({ command: "echo ww" }, { agent: fakeAgent, callId: "a4", signal: new AbortController().signal });
   ok(asked === 6 && r.stdout === "ww\n", "approval=read-only：工作区可写会话不弹审批");
 }
 
-// ── 4. 撞名：另一个插件已注册 fl_bash → 本插件跳过；对方消失后接管 ────────────
+// ── 4. 撞名：另一个插件已注册 niu-bash → 本插件跳过；对方消失后接管 ────────────
 {
   const host = await newHost();
   logs.length = 0;
@@ -362,7 +362,7 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
     inject: ["tools"],
     apply(c) {
       c.tools.register({
-        name: "fl_bash",
+        name: "niu-bash",
         description: "other",
         parameters: { type: "object", properties: {}, additionalProperties: false },
         output: { schema: { type: "object", properties: {}, additionalProperties: false }, render: () => [{ type: "text", text: "other" }] },
@@ -375,15 +375,15 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
   const mine = host.plugin(mod, { enabled: true, binPath: bin });
   await mine;
   await tick();
-  ok(host.tools.get("fl_bash")?.description === "other", "已有 fl_bash → 不覆盖、不抛错");
+  ok(host.tools.get("niu-bash")?.description === "other", "已有 niu-bash → 不覆盖、不抛错");
   ok(sawLog(/already registered by another plugin/), "日志记录跳过", logs.join(" | "));
   await otherFiber.dispose();
   await tick(50);
-  ok(host.tools.get("fl_bash")?.description === mod.DESCRIPTION, "对方注销后本插件接管 fl_bash");
+  ok(host.tools.get("niu-bash")?.description === mod.DESCRIPTION, "对方注销后本插件接管 niu-bash");
   ok(sawLog(/took over/), "日志记录接管", logs.join(" | "));
 }
 
-// ── 5. 与 dsh-flash-presets 的 fl-bash 组件行同时启用：只有一个 fl_bash（归 presets），两边都不报错 ───────
+// ── 5. 与 dsh-flash-presets 的 fl-bash 组件行同时启用：只有一个 niu-bash（归 presets），两边都不报错 ───────
 {
   const presetsPlugin = mod.createPlugin({ owner: "dsh-flash-presets" });
   for (const order of ["presets-first", "standalone-first"]) {
@@ -406,15 +406,15 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
       await load("p", presetsPlugin, { enabled: true, binPath: bin, approval: "off" });
     }
     await tick();
-    const n = schemasOf(host.tools).filter((s) => s.name === "fl_bash").length;
+    const n = schemasOf(host.tools).filter((s) => s.name === "niu-bash").length;
     const active = mod.claimsSnapshot(host.tools).filter((c) => c.active).map((c) => c.owner);
-    ok(n === 1 && errors === 0 && active.length === 1 && active[0] === "dsh-flash-presets", "同时启用（" + order + "）：fl_bash 恰好 1 个、归 presets、无插件失败", "n=" + n + " errors=" + errors + " active=" + active + " " + logs.join(" | "));
+    ok(n === 1 && errors === 0 && active.length === 1 && active[0] === "dsh-flash-presets", "同时启用（" + order + "）：niu-bash 恰好 1 个、归 presets、无插件失败", "n=" + n + " errors=" + errors + " active=" + active + " " + logs.join(" | "));
     ok(sawLog(/skips registering it/), "（" + order + "）独立行记日志让位", logs.join(" | "));
-    ok(!sawLog(/handed over/) && !logs.some((l) => /\[fl-bash\] fl_bash registered/.test(l)), "（" + order + "）独立行从未注册过（没有「先注册再交出」的双注册窗口）", logs.join(" | "));
+    ok(!sawLog(/handed over/) && !logs.some((l) => /\[fl-bash\] niu-bash registered/.test(l)), "（" + order + "）独立行从未注册过（没有「先注册再交出」的双注册窗口）", logs.join(" | "));
     await fibers.p.dispose();
     await tick(50);
     const res2 = await call(host, { command: "echo after-handover", workdir: tmp });
-    ok(schemasOf(host.tools).filter((s) => s.name === "fl_bash").length === 1 && JSON.stringify(res2).includes("after-handover"), "（" + order + "）presets 卸载后独立行接管并能执行", JSON.stringify(res2).slice(0, 300));
+    ok(schemasOf(host.tools).filter((s) => s.name === "niu-bash").length === 1 && JSON.stringify(res2).includes("after-handover"), "（" + order + "）presets 卸载后独立行接管并能执行", JSON.stringify(res2).slice(0, 300));
     await fibers.s.dispose();
     await tick(20);
   }
@@ -429,14 +429,14 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
   const s = host.plugin(mod, { enabled: true, binPath: bin, approval: "off" });
   await s;
   await tick(200);
-  ok(host.tools.get("fl_bash") === undefined && sawLog(/waiting up to 1500 ms/), "未知情况：独立行先等，不注册", logs.join(" | "));
+  ok(host.tools.get("niu-bash") === undefined && sawLog(/waiting up to 1500 ms/), "未知情况：独立行先等，不注册", logs.join(" | "));
   const p = host.plugin(mod.createPlugin({ owner: "dsh-flash-presets" }), { enabled: true, binPath: bin, approval: "off" });
   await p;
   await tick();
-  ok(schemasOf(host.tools).filter((x) => x.name === "fl_bash").length === 1 && !sawLog(/handed over/) && mod.claimsSnapshot(host.tools).find((c) => c.active)?.owner === "dsh-flash-presets", "presets 在时限内到来：只注册它，独立行没注册过");
+  ok(schemasOf(host.tools).filter((x) => x.name === "niu-bash").length === 1 && !sawLog(/handed over/) && mod.claimsSnapshot(host.tools).find((c) => c.active)?.owner === "dsh-flash-presets", "presets 在时限内到来：只注册它，独立行没注册过");
   await p.dispose();
   await tick(50);
-  ok(host.tools.get("fl_bash") !== undefined, "presets 卸载 → 独立行接管");
+  ok(host.tools.get("niu-bash") !== undefined, "presets 卸载 → 独立行接管");
   await s.dispose();
   // 只有独立行：时限一过就注册
   logs.length = 0;
@@ -444,7 +444,7 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
   const s2 = host.plugin(mod, { enabled: true, binPath: bin, approval: "off" });
   await s2;
   await tick(1800);
-  ok(host.tools.get("fl_bash") !== undefined && sawLog(/did not report within 1500 ms/), "只有独立行：时限一过就注册", logs.join(" | "));
+  ok(host.tools.get("niu-bash") !== undefined && sawLog(/did not report within 1500 ms/), "只有独立行：时限一过就注册", logs.join(" | "));
   await s2.dispose();
   mod._setDeferTimings({ short: 3000 });
   mod.setPresetsIntent("none");
@@ -453,12 +453,12 @@ ok(res.isError === true, "sandbox_permissions 不在枚举里 → 管线拒绝",
 // ── 6. 缺二进制 / 非 Windows 无 ANY_PLATFORM ───────────────────────────────
 {
   delete process.env.DSH_FLASH_SH_ANY_PLATFORM;
-  const cfg = mod.resolveConfig({ enabled: true, binPath: bin });
+  const cfg = mod.resolveConfig({ engine: 'flash-sh', enabled: true, binPath: bin });
   const d = mod.decide(cfg, "linux", "x64");
   ok(d.register === false && /only active on Windows x64/.test(d.reason), "非 Windows、未开 ANY_PLATFORM → 不注册");
-  ok(mod.decide(mod.resolveConfig({ enabled: true }), "win32", "arm64").register === false, "Windows arm64 → 不注册");
+  ok(mod.decide(mod.resolveConfig({ engine: 'flash-sh', enabled: true }), "win32", "arm64").register === false, "Windows arm64 → 不注册");
   process.env.DSH_FLASH_SH_ANY_PLATFORM = "1";
-  ok(mod.decide(mod.resolveConfig({ enabled: true, binPath: path.join(tmp, "nope") })).register === false, "缺二进制 → 不注册");
+  ok(mod.decide(mod.resolveConfig({ engine: 'flash-sh', enabled: true, binPath: path.join(tmp, "nope") })).register === false, "缺二进制 → 不注册");
 }
 
 await fs.promises.rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
