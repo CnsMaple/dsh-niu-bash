@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "niu-bash",
-    "description": "由 Niubash 驱动的 Bash 5.3 兼容 shell 工具 niu-bash（不需要 Git Bash / WSL / MSYS2），运行时通过 niu 命令动态生成并注册官方技能。默认开启并在生效期间屏蔽原生 pwsh（可用 disablePwsh 关闭）。"
+    "title": "dsh-niu-bash",
+    "description": "dsh-niu-bash 插件：由 Niubash 驱动的 niu-bash shell 工具（不需要 Git Bash / WSL / MSYS2），运行时通过 niu 命令动态生成并注册官方技能。默认开启并在生效期间屏蔽原生 pwsh（可用 disablePwsh 关闭）。"
   }
 }

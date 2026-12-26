@@ -1,8 +1,8 @@
-# niu-bash standalone bundle: registers the niu-bash tool on the Niubash engine.
+# dsh-niu-bash bundle: provides the niu-bash tool on the Niubash engine.
 # Also generates and registers the niu skill at runtime via: niu skill install --target <temp>.
 - insert:
-    - id: niu-bash
-      name: 'niu-bash'
+    - id: dsh-niu-bash
+      name: 'dsh-niu-bash'
       config:
         enabled: true
         engine: niu

@@ -28,5 +28,5 @@ if (process.env.FLASH_SH_TEST_BIN) {
 } else console.log("read 回归 / 进程树收尾：跳过（未设置 FLASH_SH_TEST_BIN）");
 if (process.env.DSH_REAL_NM) ok = run("bash", [path.join(dir, "real-dsh.sh")]) && ok;
 else console.log("real-dsh：跳过（未设置 DSH_REAL_NM）");
-console.log(ok ? "niu-bash 自测：全部通过" : "niu-bash 自测：有失败");
+console.log(ok ? "dsh-niu-bash 自测：全部通过" : "dsh-niu-bash 自测：有失败");
 process.exit(ok ? 0 : 1);

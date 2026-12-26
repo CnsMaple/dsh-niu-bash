@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "niu-bash",
-    "description": "niu-bash, a Bash 5.3-compatible shell tool powered by Niubash (no Git Bash / WSL / MSYS2), dynamically generating its niu skill via the niu CLI. Enabled by default and masks native pwsh while active (disablePwsh configurable)."
+    "title": "dsh-niu-bash",
+    "description": "dsh-niu-bash plugin providing the niu-bash shell tool powered by Niubash (Bash 5.3 compatible, no Git Bash / WSL / MSYS2) and dynamically generating its niu skill via the niu CLI. Enabled by default and masks native pwsh while active."
   }
 }

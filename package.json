@@ -1,8 +1,8 @@
 {
-  "name": "niu-bash",
+  "name": "dsh-niu-bash",
   "version": "1.2.0",
   "icon": "./icon.svg",
-  "description": "Standalone niu-bash shell tool for Windows x64 powered by Niubash (bash-compatible rubash + WinuxCmd); dynamically generates and registers the official niu skill via niu CLI. Enabled by default and masks pwsh while active.",
+  "description": "dsh-niu-bash plugin: niu-bash shell tool for Windows x64 powered by Niubash, dynamically generating and registering the official niu skill via niu CLI. Enabled by default and masks pwsh while active.",
   "keywords": [
     "dsh",
     "dsh-plugin",

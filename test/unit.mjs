@@ -21,7 +21,7 @@ console.log("unit 自检");
 
 // ── 包结构 ──────────────────────────────────────────────────────────────
 const pkg = JSON.parse(fs.readFileSync(path.join(pluginDir, "package.json"), "utf8"));
-ok(pkg.name === "niu-bash" && /^1\.\d+\.\d+$/.test(pkg.version), "包名/版本 niu-bash@1.x", pkg.version);
+ok(pkg.name === "dsh-niu-bash" && /^1\.\d+\.\d+$/.test(pkg.version), "包名/版本 dsh-niu-bash@1.x", pkg.version);
 ok(pkg.dsh?.bundle?.patch === "./cordis.patch.yml", "dsh.bundle.patch");
 ok(JSON.stringify(pkg.dsh?.bundle?.platforms) === '["win32"]', "dsh.bundle.platforms = [win32]（DSH 启动器按 process.platform 准入）");
 ok(JSON.stringify(pkg.os) === '["win32"]' && JSON.stringify(pkg.cpu) === '["x64"]', "npm os/cpu = win32/x64（作为 presets 的可选依赖时，非 Windows x64 上 pnpm/npm 跳过、不下载 exe）");
@@ -41,7 +41,7 @@ ok(!/from\s+["']zod["']/.test(src) && !/import\(["']zod["']\)/.test(src), "lib �
 const patch = fs.readFileSync(path.join(pluginDir, "cordis.patch.yml"), "utf8");
 const row = patch.match(/- insert:\n\s+- id: ([\w-]+)\n\s+name: '([^']+)'\n\s+config:\n\s+enabled: (\w+)/);
 ok(row !== null, "补丁有 insert 行");
-ok(row && row[1] === "niu-bash", "实例 id = niu-bash", row && row[1]);
+ok(row && row[1] === "dsh-niu-bash", "实例 id = dsh-niu-bash", row && row[1]);
 ok(row && row[2] === pkg.name, "name = 包名");
 ok(row && row[3] === "true", "默认 enabled: true");
 ok(!/!!js/.test(patch), "补丁不含 !!js");
@@ -755,7 +755,7 @@ if (process.platform !== "win32") {
   const base = { enabled: true, allowNonWindows: true, binPath: bin, engine: "flash-sh" };
   const presetsPlugin = mod.createPlugin({ owner: "dsh-flash-presets" });
   const standalonePlugin = mod.default;
-  ok(standalonePlugin.name === "niu-bash" && typeof presetsPlugin.apply === "function" && presetsPlugin.Config === mod.Config, "createPlugin 返回完整插件对象（name / inject / Config / apply）");
+  ok(standalonePlugin.name === "dsh-niu-bash" && typeof presetsPlugin.apply === "function" && presetsPlugin.Config === mod.Config, "createPlugin 返回完整插件对象（name / inject / Config / apply）");
   const saved = { ...process.env };
   delete process.env.DSH_FL_BASH;
   delete process.env.DSH_FL_BASH_BIN;
@@ -772,11 +772,11 @@ if (process.platform !== "win32") {
     else { presetsPlugin.apply(cP, base); standalonePlugin.apply(cS, base); }
     const snap = mod.claimsSnapshot().filter((x) => x.active);
     ok(reg.tools.size === 1 && snap.length === 1 && snap[0].owner === "dsh-flash-presets", order + "：只注册一个 niu-bash，归 presets 子功能", JSON.stringify(mod.claimsSnapshot()) + " " + logs.join(" | "));
-    ok(logs.some((l) => /provided by dsh-flash-presets.*niu-bash（单独安装，niu-bash 行） skips registering it/.test(l)), order + "：独立行写日志说明让位", logs.join(" | "));
+    ok(logs.some((l) => /provided by dsh-flash-presets.*dsh-niu-bash（单独安装，dsh-niu-bash 行） skips registering it/.test(l)), order + "：独立行写日志说明让位", logs.join(" | "));
     ok(reg.calls === 1 && !logs.some((l) => /handed over/.test(l)), order + "：启动期间 register 只被调用 1 次（独立行不先注册再交出，没有双注册窗口）", "calls=" + reg.calls + " " + logs.join(" | "));
     cP.dispose();
     const after = mod.claimsSnapshot();
-    ok(reg.tools.size === 1 && after.length === 1 && after[0].owner === "niu-bash" && after[0].active, order + "：presets 那边卸载后独立行接管", JSON.stringify(after));
+    ok(reg.tools.size === 1 && after.length === 1 && after[0].owner === "dsh-niu-bash" && after[0].active, order + "：presets 那边卸载后独立行接管", JSON.stringify(after));
     cS.dispose();
     ok(reg.tools.size === 0 && mod.claimsSnapshot().length === 0, order + "：都卸载后注册表干净");
   }
@@ -823,7 +823,7 @@ if (process.platform !== "win32") {
     ok(reg.calls === 1 && mod.claimsSnapshot().find((x) => x.active)?.owner === "dsh-flash-presets", "presets 子功能到来：只注册它一次");
     ok(logs.some((l) => /Its settings differ and are NOT in effect: approval \("sandboxed" here vs "off"\)/.test(l)), "两边配置矛盾：独立行让位时 warn 写明哪些字段不生效", logs.filter((l) => /differ/.test(l)).join(" | "));
     cP.dispose();
-    ok(reg.tools.size === 1 && mod.claimsSnapshot().find((x) => x.active)?.owner === "niu-bash", "presets 卸载后独立行接管");
+    ok(reg.tools.size === 1 && mod.claimsSnapshot().find((x) => x.active)?.owner === "dsh-niu-bash", "presets 卸载后独立行接管");
     cS.dispose();
   }
   {
@@ -896,7 +896,7 @@ if (process.platform !== "win32") {
     presetsPlugin.apply(cP, base);
     ok(under.tools.size === 1 && mod.claimsSnapshot().filter((x) => x.active).map((x) => x.owner).join() === "dsh-flash-presets" && logs.some((l) => /no 'layers' field/.test(l)), "没有 layers：仍只注册一个，presets 优先，并记日志", JSON.stringify(mod.claimsSnapshot()));
     cP.dispose();
-    ok(under.tools.size === 1 && mod.claimsSnapshot()[0]?.owner === "niu-bash", "没有 layers：presets 卸载后独立行接管");
+    ok(under.tools.size === 1 && mod.claimsSnapshot()[0]?.owner === "dsh-niu-bash", "没有 layers：presets 卸载后独立行接管");
     cS.dispose();
   }
   mod._setDeferTimings({ long: 15000, short: 3000 });

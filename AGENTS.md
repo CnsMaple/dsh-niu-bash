@@ -20,7 +20,7 @@
 ## 验证闭环（按顺序完成）
 
 1. **默认测试套件**：仓库根目录运行 `node test/run.mjs`。
-   - 完成标准：退出码为 `0`，输出包含 `niu-bash 自测：全部通过`。其中 `skill-gen.mjs` 会自动验证仓库零静态 `SKILL.md` 与动态技能注册/释放。
+   - 完成标准：退出码为 `0`，输出包含 `dsh-niu-bash 自测：全部通过`。其中 `skill-gen.mjs` 会自动验证仓库零静态 `SKILL.md` 与动态技能注册/释放。
 2. **回退二进制测试（仅改动涉及 flash-sh 执行/版本/进程树时）**：按 [`docs/development.md`](docs/development.md) 设置 `FLASH_SH_TEST_BIN` 运行对应测试。
    - 完成标准：所选测试进程退出码均为 `0`（整树超时类用例外层超时设不小于 `600000` ms）。
 3. **本机 link 实测（当本仓库挂载到本机 profile）**：确认 `list_plugins` 中精确 `entryId`（当前为 `include:niu-bash`）后用 `plugin_manager` `set_plugin` 设 `enabled: true` 触发重载，然后在会话中调用 `niu-bash` 执行 `echo probe $((6*7))`。

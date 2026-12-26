@@ -1,4 +1,7 @@
-# niu-bash
+# dsh-niu-bash
+
+> 插件包名 / 行 ID：`dsh-niu-bash`；模型调用的 shell 工具名：`niu-bash`。
+
 
 DeepSeek Harness（DSH）Windows x64 的独立 shell 插件：向模型注册 **`niu-bash`** 工具，由外部 **Niubash**（[`niu.exe`](https://github.com/unixwin/niubash)，Bash 5.3 兼容的 rubash + WinuxCmd GNU 工具链，不依赖 Git Bash / WSL / MSYS）执行命令；同时在运行时通过 `niu` 命令生成并注册官方 Niubash 技能。
 
