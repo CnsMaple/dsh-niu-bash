@@ -90,7 +90,7 @@ const child = spawn(process.execPath, rest, { stdio: "inherit", env });
 child.on("exit", (code, sig) => process.exit(code ?? (sig ? 1 : 0)));
 `);
 
-console.log("fl-bash 沙箱待命池（SandboxedStandbyPool）单元测试");
+console.log("niu-bash 沙箱待命池（SandboxedStandbyPool）单元测试");
 
 // ── 1. sandboxStandbyEnv ──
 {

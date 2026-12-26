@@ -107,7 +107,7 @@ const PUBLISH_CMDS = [
   "pnpm publish", "pnpm -r publish", "pnpm --filter a publish", "yarn npm publish", "yarn npm tag add a@1 b", "bun publish", "cargo publish", "cargo yank --version 1.0.0", "twine upload dist/*", "python3 -m twine upload dist/*",
   "gh release create v1", "gh release upload v1 a.zip", "gh release delete v1 -y", "gh -R o/r release create v1", "npm test && npm publish", "bash -c 'npm publish'",
 ];
-console.log("fl-bash 沙箱（路线 A）单元测试");
+console.log("niu-bash 沙箱（路线 A）单元测试");
 
 // ── 1. confine 调用参数 ──
 {

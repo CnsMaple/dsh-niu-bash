@@ -1,19 +1,19 @@
 ﻿<#
 .SYNOPSIS
-  fl-bash 插件（底层解释器 flash-sh.exe）在 Windows 上的只读自检。不修改任何文件、注册表或环境变量。
+  niu-bash 插件（底层解释器 flash-sh.exe）在 Windows 上的只读自检。不修改任何文件、注册表或环境变量。
 
 .DESCRIPTION
   检查：
     1. 系统是不是 Windows x64（ARM64 会单独提示）；
     2. 插件包是否在 profile 里、flash-sh.exe 是否存在、sha256 是否与包内 .sha256 / 发布值一致；
     3. flash-sh.exe 能否执行 -c "echo ok"；
-    4. profile 补丁（以及 DSH home 级补丁）里 fl-bash-standalone 的 enabled 最终是什么；
+    4. profile 补丁（以及 DSH home 级补丁）里 niu-bash 的 enabled 最终是什么；
     5. 环境变量 DSH_FLASH_SH（当前进程 / 用户 / 系统）以及 .env 里有没有误写；
-    6. 是否装了 dsh-flash-presets（0.3.4 起自带 fl-bash，插件页上是单独的 fl-bash 组件行）
+    6. 是否装了 dsh-flash-presets（0.3.4 起自带 niu-bash，插件页上是单独的 niu-bash 组件行）
        以及两边是否同时启用（同一时刻只注册一个，presets 优先）；
-    7. DSH 日志里最近的 [fl-bash] 行（若能找到；0.1.x 是 [flash-sh]）。
+    7. DSH 日志里最近的 [niu-bash] 行（若能找到；0.1.x 是 [flash-sh]）。
   三种装法都认：插件页 / dsh plugin add 装的独立组合包；手动放进 node_modules + 补丁里手写 insert 行；
-  随 dsh-flash-presets 安装（0.3.4 起 presets 自带实现与 exe，插件页上是单独的 fl-bash 组件行）。
+  随 dsh-flash-presets 安装（0.3.4 起 presets 自带实现与 exe，插件页上是单独的 niu-bash 组件行）。
   兼容 Windows PowerShell 5.1 与 PowerShell 7。
 
 .PARAMETER Profile
@@ -42,8 +42,8 @@ $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $ExpectedSha256 = 'e01119643370e941d58ba3cd33f2cbd2a17f627f3bed6ad0d0aadc9e4c22e9ee'
-$RowId = 'fl-bash-standalone'
-$PackageName = 'fl-bash'
+$RowId = 'niu-bash'
+$PackageName = 'niu-bash'
 
 $script:Fails = 0
 $script:Warns = 0
@@ -169,7 +169,7 @@ Write-Host 'flash-sh 自检（只读）' -ForegroundColor Cyan
 Write-Section '1. 平台'
 $onWindows = ($env:OS -eq 'Windows_NT')
 if (-not $onWindows) {
-  Write-Bad '不是 Windows：fl_bash 只在 Windows x64 上注册'
+  Write-Bad '不是 Windows：niu-bash 只在 Windows x64 上注册'
 } else {
   $osArch = $null
   try { $osArch = [string][System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture } catch { }
@@ -182,7 +182,7 @@ if (-not $onWindows) {
   } elseif (($procArch -eq 'AMD64') -or ($wow -eq 'AMD64')) {
     Write-Ok 'Windows x64'
   } else {
-    Write-Bad ('不是 x64 Windows（' + $procArch + '）：fl_bash 不会注册')
+    Write-Bad ('不是 x64 Windows（' + $procArch + '）：niu-bash 不会注册')
   }
 }
 
@@ -202,8 +202,8 @@ $pkgDir = Join-Path (Join-Path $profileDir 'node_modules') $PackageName
 $pkgJson = Read-TextFile (Join-Path $pkgDir 'package.json')
 $presetsDir = Join-Path (Join-Path $profileDir 'node_modules') 'dsh-flash-presets'
 $presetsInstalled = Test-Path -LiteralPath $presetsDir -PathType Container
-# dsh-flash-presets（0.3.4 起）自带 fl-bash：lib/fl-bash.js + vendor\win32-x64\flash-sh.exe，不再依赖单独的 fl-bash 包
-$presetsBundled = $presetsInstalled -and (Test-Path -LiteralPath (Join-Path (Join-Path $presetsDir 'lib') 'fl-bash.js') -PathType Leaf)
+# dsh-flash-presets（0.3.4 起）自带 niu-bash：lib/fl-bash.js + vendor\win32-x64\flash-sh.exe，不再依赖单独的 niu-bash 包
+$presetsBundled = $presetsInstalled -and (Test-Path -LiteralPath (Join-Path (Join-Path $presetsDir 'lib') 'niu-bash.js') -PathType Leaf)
 $viaManager = $false     # profile package.json 直接依赖（插件页 / dsh plugin add）
 $bundleActive = $false   # 被选为组合包（dsh.profile.bundles）—— 只有这时本包 cordis.patch.yml 的 insert 行才生效
 $presetsBundle = $false
@@ -228,8 +228,8 @@ if ($null -ne $profilePkgText) {
     }
     $bundleActive = ($bundles -contains $PackageName)
     $presetsBundle = ($bundles -contains 'dsh-flash-presets')
-    if ($bundleActive) { Write-Ok '已作为组合包启用（dsh.profile.bundles 含 fl-bash）' }
-    elseif ($viaManager) { Write-Warn2 '已安装但没有被选为组合包（插件页里把 fl-bash 打开）' }
+    if ($bundleActive) { Write-Ok '已作为组合包启用（dsh.profile.bundles 含 niu-bash）' }
+    elseif ($viaManager) { Write-Warn2 '已安装但没有被选为组合包（插件页里把 niu-bash 打开）' }
   } catch { Write-Warn2 ('无法解析 ' + (Join-Path $profileDir 'package.json')) }
 }
 # 装法：bundle（插件管理器）/ manual（手动放置 + 手写 insert 行）；随 dsh-flash-presets 自带时见 $presetsBundled
@@ -241,9 +241,9 @@ if ($null -ne $pkgJson) {
   $how = switch ($installMode) { 'bundle' { '（插件管理器安装）' } 'manual' { '（手动放置，pnpm 未登记）' } default { '（不是直接依赖：手动放置）' } }
   try { $v = ($pkgJson | ConvertFrom-Json).version; Write-Ok ('插件包在 profile 里：' + $PackageName + '@' + $v + $how) } catch { Write-Ok ('插件包目录存在：' + $pkgDir) }
 } elseif ($presetsBundled) {
-  Write-Ok 'fl-bash 随 dsh-flash-presets 安装（包内自带实现与 flash-sh.exe，不需要单独的 fl-bash 包）'
+  Write-Ok 'niu-bash 随 dsh-flash-presets 安装（包内自带实现与 flash-sh.exe，不需要单独的 niu-bash 包）'
 } elseif ($presetsInstalled) {
-  Write-Bad '装的 dsh-flash-presets 版本不带 fl-bash（0.3.4 起才有）：升级 dsh-flash-presets，或单独安装 fl-bash'
+  Write-Bad '装的 dsh-flash-presets 版本不带 niu-bash（0.3.4 起才有）：升级 dsh-flash-presets，或单独安装 niu-bash'
 } else {
   Write-Bad ('profile 里没有插件包：' + $pkgDir)
 }
@@ -285,7 +285,7 @@ if (Test-Path -LiteralPath $BinPath -PathType Leaf) {
     }
     if ($isBundledBin -and $hash -ne $ExpectedSha256) { $verified = $false }
     if ($hash -eq $ExpectedSha256) {
-      Write-Ok '与 fl-bash 1.1.2 发布的 exe 相同'
+      Write-Ok '与 flash-sh 1.1.2 发布的 exe 相同'
     } else {
       Write-Warn2 ('与 1.1.2 发布的 exe（' + $ExpectedSha256.Substring(0, 12) + '…）不同；自定义 binPath 时可忽略')
       if (-not $isBundledBin) {
@@ -338,7 +338,7 @@ if ($bundleActive) {
     Write-Info ('组合包补丁：' + $r.Kind + ' 行，enabled=' + $r.Enabled)
   }
 } elseif ($null -ne $bundlePatch) {
-  Write-Info '本包不是已选中的组合包：包内 cordis.patch.yml 不生效（手动安装靠 profile 补丁里手写的 insert 行；随 dsh-flash-presets 安装时用的是 presets 的 fl-bash 行）'
+  Write-Info '本包不是已选中的组合包：包内 cordis.patch.yml 不生效（手动安装靠 profile 补丁里手写的 insert 行；随 dsh-flash-presets 安装时用的是 presets 的 niu-bash 行）'
 }
 $layers = @(
   @{ Label = 'profile 补丁'; Path = (Join-Path $profileDir 'cordis.patch.yml') },
@@ -362,8 +362,8 @@ foreach ($layer in $layers) {
 $standaloneRow = ($insertCount -ge 1)
 if ($insertCount -gt 1) { Write-Bad ('出现 ' + $insertCount + ' 处 insert ' + $RowId + '：插件管理器安装与手动 insert 行重复，删掉手动那行') }
 if ($insertCount -eq 0) {
-  if ($presetsInstalled -and -not $viaManager) { Write-Info ('没有 ' + $RowId + ' 行：按 dsh-flash-presets 的 fl-bash 组件检查（见第 6 节）') }
-  elseif ($viaManager -and -not $bundleActive) { Write-Bad ('没有 ' + $RowId + ' 行：fl-bash 已安装但没有被选为组合包') }
+  if ($presetsInstalled -and -not $viaManager) { Write-Info ('没有 ' + $RowId + ' 行：按 dsh-flash-presets 的 niu-bash 组件检查（见第 6 节）') }
+  elseif ($viaManager -and -not $bundleActive) { Write-Bad ('没有 ' + $RowId + ' 行：niu-bash 已安装但没有被选为组合包') }
   else { Write-Bad ('没有任何层插入 ' + $RowId + ' 行（插件未安装 / 未选中，或手动安装漏了 insert 行）') }
 }
 if ($rowDisabled) { Write-Bad '该行被 disabled: true 关掉了（插件页里打开它）' }
@@ -399,21 +399,21 @@ if ($env:DSH_FL_BASH_ANY_PLATFORM -or $env:DSH_FL_BASH_BIN -or $env:DSH_FLASH_SH
 
 $standaloneOn = $standaloneRow -and (-not $rowDisabled) -and (($envEffective -eq '1') -or (($envEffective -ne '0') -and ($enabledFinal -eq 'true')))
 if ($standaloneRow) {
-  if ($standaloneOn) { Write-Ok '综合：fl-bash-standalone 这一行会尝试注册 fl_bash（还需 Windows x64 与 exe 正常）' }
-  else { Write-Warn2 '综合：fl-bash-standalone 这一行不会注册 fl_bash' }
+  if ($standaloneOn) { Write-Ok '综合：niu-bash 这一行会尝试注册 niu-bash（还需 Windows x64 与 exe 正常）' }
+  else { Write-Warn2 '综合：niu-bash 这一行不会注册 niu-bash' }
 }
 
-# ── 6. dsh-flash-presets 里的 fl-bash 组件行 ────────────────────────────────
-Write-Section '6. dsh-flash-presets 里的 fl-bash 组件（行 id fl-bash）'
+# ── 6. dsh-flash-presets 里的 niu-bash 组件行 ────────────────────────────────
+Write-Section '6. dsh-flash-presets 里的 niu-bash 组件（行 id niu-bash）'
 $presetsOn = $false
 if ($presetsInstalled) {
   $presetsPatch = Read-TextFile (Join-Path $presetsDir 'cordis.patch.yml')
-  $bundleRows = Find-PatchRows $presetsPatch 'fl-bash'
+  $bundleRows = Find-PatchRows $presetsPatch 'niu-bash'
   $hasRow = $false
   $pEnabled = 'false'
   foreach ($r in $bundleRows) { if ($r.Kind -eq 'insert') { $hasRow = $true; if ($null -ne $r.Enabled) { $pEnabled = $r.Enabled } } }
   if (-not $hasRow) {
-    Write-Info 'dsh-flash-presets 已安装，但这个版本没有 fl-bash 组件行（合并后的 0.3.4 起才有）'
+    Write-Info 'dsh-flash-presets 已安装，但这个版本没有 niu-bash 组件行（合并后的 0.3.4 起才有）'
   } else {
     $pDisabledRow = $false
     $ownOverride = $false
@@ -421,7 +421,7 @@ if ($presetsInstalled) {
     $legacyPresetsFlashShEnabled = $null
     foreach ($layer in $layers) {
       $lt = Read-TextFile $layer.Path
-      foreach ($r in (Find-PatchRows $lt 'fl-bash')) {
+      foreach ($r in (Find-PatchRows $lt 'niu-bash')) {
         if ($r.Kind -ne 'override') { continue }
         if ($r.Disabled -eq 'true') { $pDisabledRow = $true }
         elseif ($r.Disabled -eq 'false') { $pDisabledRow = $false }
@@ -429,60 +429,60 @@ if ($presetsInstalled) {
           if ($null -ne $r.Enabled) {
             $ownOverride = $true
             $pEnabled = $r.Enabled
-            Write-Info ($layer.Label + ' 第 ' + $r.Line + ' 行：fl-bash.config.enabled=' + $r.Enabled)
+            Write-Info ($layer.Label + ' 第 ' + $r.Line + ' 行：niu-bash.config.enabled=' + $r.Enabled)
           } else {
             $pEnabled = 'true'
-            Write-Info ($layer.Label + ' 第 ' + $r.Line + ' 行：fl-bash.config 未写 enabled（整体替换 config，默认 true；若有旧行 flash-sh/flashSh 覆盖仍保留旧值）')
+            Write-Info ($layer.Label + ' 第 ' + $r.Line + ' 行：niu-bash.config 未写 enabled（整体替换 config，默认 true；若有旧行 flash-sh/flashSh 覆盖仍保留旧值）')
           }
         }
       }
-      # 旧写法：flash-presets 行的 config.flashSh ＞ 预览版行 id flash-sh（与 lib/fl-bash-row.js 一致；id: fl-bash 上的写法优先）
+      # 旧写法：flash-presets 行的 config.flashSh ＞ 预览版行 id flash-sh（与 lib/niu-bash-row.js 一致；id: niu-bash 上的写法优先）
       foreach ($r in (Find-PatchRows $lt 'flash-sh')) {
         if ($r.Kind -ne 'override') { continue }
-        if ($r.Disabled -eq 'true') { $legacyFlashShEnabled = 'false'; Write-Warn2 ($layer.Label + ' 第 ' + $r.Line + ' 行：旧行 id flash-sh 的 disabled=true（建议改写到 id: fl-bash）') }
-        elseif ($null -ne $r.Enabled) { $legacyFlashShEnabled = $r.Enabled; Write-Warn2 ($layer.Label + ' 第 ' + $r.Line + ' 行：旧行 id flash-sh 的 enabled=' + $r.Enabled + '（建议改写到 id: fl-bash）') }
+        if ($r.Disabled -eq 'true') { $legacyFlashShEnabled = 'false'; Write-Warn2 ($layer.Label + ' 第 ' + $r.Line + ' 行：旧行 id flash-sh 的 disabled=true（建议改写到 id: niu-bash）') }
+        elseif ($null -ne $r.Enabled) { $legacyFlashShEnabled = $r.Enabled; Write-Warn2 ($layer.Label + ' 第 ' + $r.Line + ' 行：旧行 id flash-sh 的 enabled=' + $r.Enabled + '（建议改写到 id: niu-bash）') }
       }
       foreach ($r in (Find-SectionEnabled $lt 'flash-presets' 'flashSh')) {
-        if ($r.Kind -eq 'override' -and $null -ne $r.Enabled) { $legacyPresetsFlashShEnabled = $r.Enabled; Write-Warn2 ($layer.Label + ' 第 ' + $r.Line + ' 行：旧写法 flash-presets.config.flashSh.enabled=' + $r.Enabled + '（建议改写到 id: fl-bash 的 config.enabled）') }
+        if ($r.Kind -eq 'override' -and $null -ne $r.Enabled) { $legacyPresetsFlashShEnabled = $r.Enabled; Write-Warn2 ($layer.Label + ' 第 ' + $r.Line + ' 行：旧写法 flash-presets.config.flashSh.enabled=' + $r.Enabled + '（建议改写到 id: niu-bash 的 config.enabled）') }
       }
     }
     $legacyEnabled = if ($null -ne $legacyPresetsFlashShEnabled) { $legacyPresetsFlashShEnabled } else { $legacyFlashShEnabled }
     if ((-not $ownOverride) -and ($null -ne $legacyEnabled)) { $pEnabled = $legacyEnabled }
     if (-not $presetsBundle) { Write-Warn2 'dsh-flash-presets 已安装但没有被选为组合包' }
-    if ($pDisabledRow) { Write-Warn2 'fl-bash 整行被 disabled: true 关掉了' }
+    if ($pDisabledRow) { Write-Warn2 'niu-bash 整行被 disabled: true 关掉了' }
     $presetsOn = $presetsBundle -and (-not $pDisabledRow) -and (($envEffective -eq '1') -or (($envEffective -ne '0') -and ($pEnabled -eq 'true')))
-    Write-Info ('fl-bash 组件 enabled=' + $pEnabled + $(if ($envEffective -eq '1') { '（环境变量为 1 也会打开它）' } else { '' }))
+    Write-Info ('niu-bash 组件 enabled=' + $pEnabled + $(if ($envEffective -eq '1') { '（环境变量为 1 也会打开它）' } else { '' }))
     if ($presetsOn) {
-      if ($presetsBundled) { Write-Ok '综合：fl-bash 组件会注册 fl_bash（用 dsh-flash-presets 自带的 flash-sh.exe；还需 Windows x64）' }
-      else { Write-Bad '综合：fl-bash 组件已启用，但 dsh-flash-presets 包里没有 lib/fl-bash.js（安装不完整？重装 dsh-flash-presets）' }
+      if ($presetsBundled) { Write-Ok '综合：niu-bash 组件会注册 niu-bash（用 dsh-flash-presets 自带的 flash-sh.exe；还需 Windows x64）' }
+      else { Write-Bad '综合：niu-bash 组件已启用，但 dsh-flash-presets 包里没有 lib/fl-bash.js（安装不完整？重装 dsh-flash-presets）' }
     } else {
-      Write-Info '综合：fl-bash 组件未启用'
+      Write-Info '综合：niu-bash 组件未启用'
     }
   }
   if ($presetsOn -and $standaloneOn) {
-    Write-Warn2 '两边都打开了：同一时刻只注册一个 fl_bash（dsh-flash-presets 的 fl-bash 组件优先，fl-bash-standalone 记一条日志跳过），功能不受影响；建议只保留一处启用'
+    Write-Warn2 '两边都打开了：同一时刻只注册一个 niu-bash（dsh-flash-presets 的 niu-bash 组件优先，niu-bash 记一条日志跳过），功能不受影响；建议只保留一处启用'
   } elseif (-not $presetsOn -and -not $standaloneOn) {
-    Write-Warn2 '两处都没有启用 fl_bash'
+    Write-Warn2 '两处都没有启用 niu-bash'
   } else {
     Write-Ok '没有重复启用'
   }
 } else {
   Write-Ok '未安装 dsh-flash-presets，无重复'
-  if (-not $standaloneOn) { Write-Warn2 'fl_bash 没有启用' }
+  if (-not $standaloneOn) { Write-Warn2 'niu-bash 没有启用' }
 }
 
 # ── 7. 日志 ───────────────────────────────────────────────────────────────────
-Write-Section '7. 日志里的 [fl-bash]（提示性）'
+Write-Section '7. 日志里的 [niu-bash]（提示性）'
 $logDir = Join-Path $DshHome 'logs'
 $found = $false
 if (Test-Path -LiteralPath $logDir -PathType Container) {
   $files = Get-ChildItem -LiteralPath $logDir -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 20
   foreach ($f in $files) {
-    $hits = Select-String -LiteralPath $f.FullName -Pattern '\[(fl-bash|flash-sh)\]' -SimpleMatch:$false -ErrorAction SilentlyContinue | Select-Object -Last 3
+    $hits = Select-String -LiteralPath $f.FullName -Pattern '\[(niu-bash|flash-sh)\]' -SimpleMatch:$false -ErrorAction SilentlyContinue | Select-Object -Last 3
     if ($hits) { $found = $true; foreach ($h in $hits) { Write-Info ($f.Name + ': ' + $h.Line.Trim()) } ; break }
   }
 }
-if (-not $found) { Write-Info ('在 ' + $logDir + ' 里没找到 [fl-bash] 行（桌面端日志可能不写在这里）；以对话里的测试提示词为准') }
+if (-not $found) { Write-Info ('在 ' + $logDir + ' 里没找到 [niu-bash] 行（桌面端日志可能不写在这里）；以对话里的测试提示词为准') }
 
 Write-Host ''
 if ($script:Fails -gt 0) { Write-Host ('结果：' + $script:Fails + ' 项失败，' + $script:Warns + ' 项提示') -ForegroundColor Red; exit 1 }

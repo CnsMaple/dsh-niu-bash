@@ -8,8 +8,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const pluginDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const repoRoot = path.resolve(pluginDir, "..", "..");
-const inRepo = fs.existsSync(path.join(repoRoot, "plugins", "plan-mode-ui", "package.json")) && fs.existsSync(path.join(repoRoot, "lib", "bundle.js"));
+
 let failed = 0;
 const ok = (cond, label, extra = "") => {
   if (cond) console.log("  ✓ " + label);
@@ -18,7 +17,7 @@ const ok = (cond, label, extra = "") => {
     console.log("  ✖ " + label + (extra ? "  " + String(extra).slice(0, 800) : ""));
   }
 };
-console.log("unit 自检" + (inRepo ? "（仓库内）" : "（独立包内，跳过与 dsh-flash-presets 的对照项）"));
+console.log("unit 自检");
 
 // ── 包结构 ──────────────────────────────────────────────────────────────
 const pkg = JSON.parse(fs.readFileSync(path.join(pluginDir, "package.json"), "utf8"));
@@ -46,25 +45,7 @@ ok(row && row[1] === "niu-bash", "实例 id = niu-bash", row && row[1]);
 ok(row && row[2] === pkg.name, "name = 包名");
 ok(row && row[3] === "true", "默认 enabled: true");
 ok(!/!!js/.test(patch), "补丁不含 !!js");
-if (inRepo) {
-  const presetsPatch = fs.readFileSync(path.join(repoRoot, "cordis.patch.yml"), "utf8");
-  const presetIds = [...presetsPatch.matchAll(/^\s+- id: ([\w-]+)/gm)].map((m) => m[1]);
-  ok(!presetIds.includes("niu-bash") && !presetIds.includes("flash-sh") && !presetIds.includes("flash-sh-standalone"), "dsh-flash-presets 补丁里没有独立包的行 id（不会与单独安装的 fl-bash 撞 id）");
-  ok(/- id: fl-bash\n\s+name: 'dsh-flash-presets\/fl-bash'\n\s+config:\n\s+enabled: true/.test(presetsPatch), "dsh-flash-presets 补丁有单独的组件行 id: fl-bash（name dsh-flash-presets/fl-bash，组合包里默认 enabled: true；单独安装仍默认关）");
-  ok(!/flashSh:/.test(presetsPatch), "flash-presets 行下不再有 flashSh 子功能");
-  for (const lang of ["zh", "en"]) {
-    const a = JSON.parse(fs.readFileSync(path.join(pluginDir, "locale", lang + ".json"), "utf8"));
-    const b = JSON.parse(fs.readFileSync(path.join(repoRoot, "locale", "fl-bash", lang + ".json"), "utf8"));
-    ok(a.meta.title === "niu-bash" && b.meta.title === "niu-bash" && /默认关|[Oo]ff by default/.test(a.meta.description) && /默认开启|[Oo]n by default/.test(b.meta.description), "插件页标题 fl-bash；单独安装的简介写默认关，组合包的写默认开（locale/" + lang + ".json）");
-  }
-  const presetsPkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
-  ok(!presetsPkg.optionalDependencies?.["fl-bash"] && presetsPkg.files.includes("vendor/"), "dsh-flash-presets 随包带 fl-bash（files 含 vendor/，不依赖单独的 fl-bash 包）");
-  ok(fs.existsSync(path.join(repoRoot, "lib", "fl-bash.js")) && Buffer.compare(fs.readFileSync(path.join(repoRoot, "lib", "fl-bash.js")), fs.readFileSync(path.join(pluginDir, "lib", "index.js"))) === 0, "dsh-flash-presets 的 lib/fl-bash.js 与本包 lib/index.js 逐字节一致（单一来源，scripts/sync-fl-bash.mjs）");
-  const planPkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "plugins", "plan-mode-ui", "package.json"), "utf8"));
-  ok(JSON.stringify(pkg.engines) === JSON.stringify(planPkg.engines), "engines 与 plan-mode-ui 一致", JSON.stringify(pkg.engines));
-  const rowSrc = fs.readFileSync(path.join(repoRoot, "lib", "fl-bash-row.js"), "utf8");
-  ok(rowSrc.includes("Symbol.for('dsh-flash-sh/presets-intent@1')") && src.includes('Symbol.for("dsh-flash-sh/presets-intent@1")'), "presets 的 fl-bash-row.js 与本包用同一个意向 Symbol（dsh-flash-sh/presets-intent@1）");
-}
+
 
 // ── vendor exe 与 sha256 ────────────────────────────────────────────────
 const exe = path.join(pluginDir, "vendor", "win32-x64", "flash-sh.exe");

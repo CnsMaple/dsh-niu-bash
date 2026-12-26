@@ -12,13 +12,14 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const pkgDir = path.join(here, "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
 const vendor = path.join(pkgDir, "vendor", "win32-x64", "flash-sh.exe");
+const vendorKernelVersion = "1.1.2";
 const bin = process.argv[2] || process.env.FLASH_SH_TEST_BIN || vendor;
 let bad = 0;
 const ok = (cond, label, extra = "") => {
   console.log((cond ? "  ✓ " : "  ✖ ") + label + (cond || !extra ? "" : "  " + extra));
   if (!cond) bad += 1;
 };
-console.log("版本一致性（package.json " + pkg.version + "）");
+console.log("随包 flash-sh 内核一致性（内核版本 " + vendorKernelVersion + "，插件包版本 " + pkg.version + "）");
 if (fs.existsSync(vendor)) {
   const sha = crypto.createHash("sha256").update(fs.readFileSync(vendor)).digest("hex");
   const shaFile = fs.readFileSync(vendor + ".sha256", "utf8").trim().split(/\s+/)[0].toLowerCase();
@@ -26,8 +27,8 @@ if (fs.existsSync(vendor)) {
   const ps1 = fs.readFileSync(path.join(pkgDir, "scripts", "check-flash-sh.ps1"), "utf8");
   const m = ps1.match(/\$ExpectedSha256 = '([0-9a-f]{64})'/);
   ok(m && m[1] === sha, "check-flash-sh.ps1 的 $ExpectedSha256 与 vendor exe 一致", m ? m[1] : "(没找到)");
-  const vers = [...ps1.matchAll(/(?:fl-bash|dsh-flash-sh) (\d+\.\d+\.\d+) 发布的 exe|与 (\d+\.\d+\.\d+) 发布的 exe/g)].map((x) => x[1] || x[2]);
-  ok(vers.length > 0 && vers.every((v) => v === pkg.version), "check-flash-sh.ps1 提示里的版本号 = " + pkg.version, vers.join(","));
+  const vers = [...ps1.matchAll(/flash-sh (\d+\.\d+\.\d+) 发布的 exe|与 (\d+\.\d+\.\d+) 发布的 exe/g)].map((x) => x[1] || x[2]);
+  ok(vers.length > 0 && vers.every((v) => v === vendorKernelVersion), "check-flash-sh.ps1 提示里的版本号 = " + vendorKernelVersion, vers.join(","));
 }
 const r = spawnSync(bin, ["--version"], { encoding: "utf8", timeout: 30000 });
 if (r.error || r.status !== 0) {
@@ -35,7 +36,7 @@ if (r.error || r.status !== 0) {
   if (process.env.FLASH_SH_REQUIRE_BIN === "1") bad += 1;
 } else {
   const line = (r.stdout || "").trim();
-  ok(line.startsWith("flash-sh " + pkg.version + " "), "flash-sh --version = " + pkg.version, JSON.stringify(line));
+  ok(line.startsWith("flash-sh " + vendorKernelVersion + " "), "flash-sh --version = " + vendorKernelVersion, JSON.stringify(line));
 }
 console.log(bad ? "版本一致性：有 " + bad + " 项不一致" : "版本一致性：全部一致");
 process.exit(bad ? 1 : 0);
