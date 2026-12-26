@@ -70,10 +70,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CnsMaple/niu-bash.git"
+    "url": "git+https://github.com/CnsMaple/dsh-niu-bash.git"
   },
-  "homepage": "https://github.com/CnsMaple/niu-bash",
+  "homepage": "https://github.com/CnsMaple/dsh-niu-bash",
   "bugs": {
-    "url": "https://github.com/CnsMaple/niu-bash/issues"
+    "url": "https://github.com/CnsMaple/dsh-niu-bash/issues"
   }
 }

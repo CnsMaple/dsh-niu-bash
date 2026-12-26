@@ -19,7 +19,7 @@ DeepSeek Harness（DSH）Windows x64 的独立 shell 插件：向模型注册 **
 1. 克隆到固定目录（示例写作 `<plugin-dir>`）：
 
    ```sh
-   git clone https://github.com/CnsMaple/niu-bash.git <plugin-dir>
+   git clone https://github.com/CnsMaple/dsh-niu-bash.git <plugin-dir>
    ```
 
 2. 在 DSH 桌面端 **插件 → 添加插件** 填入 `<plugin-dir>` 的绝对路径；或由 Agent 调用 `plugin_manager`（`action: "install_bundle"`，`target` 为 `<plugin-dir>` 绝对路径）。
