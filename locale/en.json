@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "dsh-niu-bash",
-    "description": "dsh-niu-bash plugin providing the niu-bash shell tool powered by Niubash (Bash 5.3 compatible, no Git Bash / WSL / MSYS2) and dynamically generating its niu skill via the niu CLI. Enabled by default and masks native pwsh while active."
+    "description": "Runs the official bash tool on Niubash via a bash.exe PATH shim while masking pwsh. Background jobs, timeout promotion, sandboxing, and job management come from the official bash implementation."
   }
 }

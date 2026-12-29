@@ -1,8 +1,12 @@
-# dsh-niu-bash bundle: provides the niu-bash tool on the Niubash engine.
-# Also generates and registers the niu skill at runtime via: niu skill install --target <temp>.
+# Bridge official bash rows to Niubash and disable the competing pwsh rows.
+- id: pwsh-sandbox
+  disabled: true
+- id: bash-sandbox
+  disabled: false
+- id: tool-bash
+  disabled: false
+- id: tool-pwsh
+  disabled: true
 - insert:
     - id: dsh-niu-bash
       name: 'dsh-niu-bash'
-      config:
-        enabled: true
-        engine: niu

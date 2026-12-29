@@ -1,20 +1,17 @@
 {
   "name": "dsh-niu-bash",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "icon": "./icon.svg",
-  "description": "dsh-niu-bash plugin: niu-bash shell tool for Windows x64 powered by Niubash, dynamically generating and registering the official niu skill via niu CLI. Enabled by default and masks pwsh while active.",
+  "description": "Bridge official dsh-tool-bash to Niubash on Windows via a bash.exe PATH shim while masking pwsh.",
   "keywords": [
     "dsh",
     "dsh-plugin",
     "deepseek-harness",
     "bash",
-    "shell",
-    "windows",
-    "niu-bash",
     "niubash"
   ],
   "license": "MIT",
-  "author": "LarryE135 (https://github.com/LarryE135)",
+  "author": "CnsMaple (https://github.com/CnsMaple)",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
@@ -26,25 +23,20 @@
     "./locale/*.json": "./locale/*.json"
   },
   "scripts": {
-    "test": "node test/run.mjs"
+    "test": "node test/bootstrap.test.mjs"
   },
   "files": [
     "lib",
     "icon.svg",
     "locale",
-    "vendor",
-    "scripts/check-flash-sh.ps1",
-    "test",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
-    "NOTICE",
-    "THIRD_PARTY_LICENSES.md",
-    "THIRD_PARTY_LICENSE_TEXTS.txt"
+    "NOTICE"
   ],
   "engines": {
     "node": ">=22.15",
-    "dsh": ">=0.2.1-rc.5"
+    "dsh": ">=0.4.0-rc.1"
   },
   "os": [
     "win32"
@@ -52,14 +44,6 @@
   "cpu": [
     "x64"
   ],
-  "peerDependencies": {
-    "@deepseek-ai/schemastery": "*"
-  },
-  "peerDependenciesMeta": {
-    "@deepseek-ai/schemastery": {
-      "optional": true
-    }
-  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml",

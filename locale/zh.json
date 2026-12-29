@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "dsh-niu-bash",
-    "description": "dsh-niu-bash 插件：由 Niubash 驱动的 niu-bash shell 工具（不需要 Git Bash / WSL / MSYS2），运行时通过 niu 命令动态生成并注册官方技能。默认开启并在生效期间屏蔽原生 pwsh（可用 disablePwsh 关闭）。"
+    "description": "让官方 bash 工具通过 PATH 中的 bash.exe shim 使用 Niubash，同时屏蔽 pwsh。后台、超时晋升、沙箱与任务管理均由官方 bash 实现。"
   }
 }
